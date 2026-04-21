@@ -137,3 +137,6 @@ allvsallpref*
 *.index
 *.lookup
 *.source
+
+# Project-specific files
+agent_outputs/
