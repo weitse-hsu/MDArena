@@ -9,12 +9,11 @@ required:
   - status
   - difficulty
   - description
-  - goal
   - tags
-  - tools
   - inputs
   - deliverables
   - author
+  - reviewers
 
 properties:
   id:
@@ -34,13 +33,6 @@ properties:
     enum: [easy, medium, hard]
 
   description:
-    type: string
-    minLength: 1
-
-  scientific_context:
-    type: string
-
-  goal:
     type: string
     minLength: 1
 
@@ -65,12 +57,6 @@ properties:
         items: { type: string }
         uniqueItems: true
 
-  tools:
-    type: array
-    items:
-      type: string
-    uniqueItems: true
-
   inputs:
     type: array
     minItems: 1
@@ -92,14 +78,18 @@ properties:
     type: array
     minItems: 1
     items:
-      type: string
-      minLength: 1
-
-  optional_deliverables:
-    type: array
-    items:
-      type: string
-      minLength: 1
+      type: object
+      additionalProperties: false
+      required: [path, type]
+      properties:
+        path:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          minLength: 1
+        description:
+          type: string
 
   notes:
     type: string
