@@ -11,14 +11,17 @@ CASES_DIR = os.path.join(ROOT, 'benchmark', 'cases')
 SCHEMAS_DIR = os.path.join(ROOT, 'benchmark', 'schemas')
 TAGS_FILE = os.path.join(ROOT, 'benchmark', 'tags.yaml')
 
+
 def load_yaml(file_path):
     with open(file_path, 'r') as f:
         return yaml.safe_load(f)
+
 
 def validate_case(instance_yaml, schema_yaml):
     instance = load_yaml(instance_yaml)
     schema = load_yaml(schema_yaml)
     validate(instance=instance, schema=schema)
+
 
 def validate_tags(case_yaml, tags_yaml):
     case_data = load_yaml(case_yaml)
@@ -35,9 +38,11 @@ def validate_tags(case_yaml, tags_yaml):
         allowed_values = allowed_tags[axis]
         for value in values:
             if value not in allowed_values:
-                errors.append(f"Invalid tag value '{value}' for axis '{axis}' in {case_yaml}. Allowed values: {allowed_values}")
+                errors.append(f"Invalid tag value '{value}' for axis '{axis}' in {case_yaml}. \
+                    Allowed values: {allowed_values}")
 
     return errors
+
 
 def main():
     case_schema = os.path.join(SCHEMAS_DIR, 'case.schema.yaml')
@@ -88,6 +93,7 @@ def main():
 
     print("\nAll case and rubric files passed schema validation.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
