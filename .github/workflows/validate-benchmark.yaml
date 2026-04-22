@@ -1,4 +1,4 @@
-name: Validate benchmark files
+name: benchmark validation
 
 on:
   push:
