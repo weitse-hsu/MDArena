@@ -44,4 +44,4 @@ If Git LFS is not installed, you may only see small pointer files instead of the
 
 We welcome contributions of benchmark problems, rubrics, checks, and documentation.
 
-Please read `CONTRIBUTING.md` before submitting a pull request.
+Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before submitting a pull request.

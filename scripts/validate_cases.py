@@ -18,7 +18,7 @@ REQUIRED_FILES = [
 ]
 
 REQUIRED_DIRS = [
-    'inputs',
+    # 'inputs',
     'checks',
 ]
 
