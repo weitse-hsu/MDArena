@@ -1,0 +1,30 @@
+- iteration: 100
+  percent_complete: 5.0
+  mbar_analysis:
+    free_energy_in_kT: 22.848782483165103
+    standard_error_in_kT: 0.2794197562789961
+    number_of_uncorrelated_samples: 44.41998291015625
+    n_equilibrium_iterations: 2
+    statistical_inefficiency: 2.251239061355591
+  timing_data:
+    iteration_seconds: 1.0247442722320557
+    average_seconds_per_iteration: 1.0306412716104527
+    estimated_time_remaining: '0:32:39.249057'
+    estimated_localtime_finish_date: 2026-May-18-16:40:45
+    estimated_total_time: '0:34:21.282543'
+    ns_per_day: 2305.360813163755
+- iteration: 200
+  percent_complete: 10.0
+  mbar_analysis:
+    free_energy_in_kT: 23.045163471203686
+    standard_error_in_kT: 0.166250147045801
+    number_of_uncorrelated_samples: 127.96370697021484
+    n_equilibrium_iterations: 3
+    statistical_inefficiency: 1.5551284551620483
+  timing_data:
+    iteration_seconds: 1.0008234977722168
+    average_seconds_per_iteration: 1.0378844390562432
+    estimated_time_remaining: '0:31:09.229875'
+    estimated_localtime_finish_date: 2026-May-18-16:40:59
+    estimated_total_time: '0:34:35.768878'
+    ns_per_day: 2289.2722066056954

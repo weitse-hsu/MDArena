@@ -1,0 +1,300 @@
+- iteration: 250
+  percent_complete: 5.0
+  mbar_analysis:
+    free_energy_in_kT: 29.32371926005084
+    standard_error_in_kT: 0.1736134930705315
+    number_of_uncorrelated_samples: 40.76435089111328
+    n_equilibrium_iterations: 3
+    statistical_inefficiency: 6.108278274536133
+  timing_data:
+    iteration_seconds: 4.08491587638855
+    average_seconds_per_iteration: 4.083628134555127
+    estimated_time_remaining: '5:23:21.317267'
+    estimated_localtime_finish_date: 2023-Jun-21-21:12:59
+    estimated_total_time: '5:40:18.140673'
+    ns_per_day: 232.7342178779306
+- iteration: 500
+  percent_complete: 10.0
+  mbar_analysis:
+    free_energy_in_kT: 29.063127988721185
+    standard_error_in_kT: 0.11180622534973442
+    number_of_uncorrelated_samples: 85.59325408935547
+    n_equilibrium_iterations: 6
+    statistical_inefficiency: 5.794849395751953
+  timing_data:
+    iteration_seconds: 4.166961908340454
+    average_seconds_per_iteration: 4.120937863906065
+    estimated_time_remaining: '5:09:08.341325'
+    estimated_localtime_finish_date: 2023-Jun-21-21:16:05
+    estimated_total_time: '5:43:24.689320'
+    ns_per_day: 230.62711241638468
+- iteration: 750
+  percent_complete: 15.0
+  mbar_analysis:
+    free_energy_in_kT: 29.588459143079383
+    standard_error_in_kT: 0.08479515617479542
+    number_of_uncorrelated_samples: 163.18771362304688
+    n_equilibrium_iterations: 353
+    statistical_inefficiency: 2.4450371265411377
+  timing_data:
+    iteration_seconds: 4.336068630218506
+    average_seconds_per_iteration: 4.156411104431458
+    estimated_time_remaining: '4:54:28.903605'
+    estimated_localtime_finish_date: 2023-Jun-21-21:19:03
+    estimated_total_time: '5:46:22.055522'
+    ns_per_day: 228.6588059075072
+- iteration: 1000
+  percent_complete: 20.0
+  mbar_analysis:
+    free_energy_in_kT: 29.427466571886306
+    standard_error_in_kT: 0.07301151285909539
+    number_of_uncorrelated_samples: 213.4324493408203
+    n_equilibrium_iterations: 41
+    statistical_inefficiency: 4.5025954246521
+  timing_data:
+    iteration_seconds: 5.4556028842926025
+    average_seconds_per_iteration: 4.413139352092037
+    estimated_time_remaining: '4:54:16.970548'
+    estimated_localtime_finish_date: 2023-Jun-21-21:40:26
+    estimated_total_time: '6:07:45.696760'
+    ns_per_day: 215.35689770355103
+- iteration: 1250
+  percent_complete: 25.0
+  mbar_analysis:
+    free_energy_in_kT: 29.461566813672693
+    standard_error_in_kT: 0.06455585393279743
+    number_of_uncorrelated_samples: 279.6662292480469
+    n_equilibrium_iterations: 38
+    statistical_inefficiency: 4.340888977050781
+  timing_data:
+    iteration_seconds: 4.189579963684082
+    average_seconds_per_iteration: 4.441752052765259
+    estimated_time_remaining: '4:37:41.011950'
+    estimated_localtime_finish_date: 2023-Jun-21-21:42:49
+    estimated_total_time: '6:10:08.760264'
+    ns_per_day: 213.96962025566438
+- iteration: 1500
+  percent_complete: 30.0
+  mbar_analysis:
+    free_energy_in_kT: 29.394821518678167
+    standard_error_in_kT: 0.058865931741902404
+    number_of_uncorrelated_samples: 344.1993103027344
+    n_equilibrium_iterations: 301
+    statistical_inefficiency: 3.489257574081421
+  timing_data:
+    iteration_seconds: 4.391491651535034
+    average_seconds_per_iteration: 4.408201287475087
+    estimated_time_remaining: '4:17:13.112707'
+    estimated_localtime_finish_date: 2023-Jun-21-21:40:02
+    estimated_total_time: '6:07:21.006437'
+    ns_per_day: 215.59814037992052
+- iteration: 1750
+  percent_complete: 35.0
+  mbar_analysis:
+    free_energy_in_kT: 29.422715422518483
+    standard_error_in_kT: 0.05266537293412773
+    number_of_uncorrelated_samples: 434.1724548339844
+    n_equilibrium_iterations: 298
+    statistical_inefficiency: 3.3488996028900146
+  timing_data:
+    iteration_seconds: 4.2272422313690186
+    average_seconds_per_iteration: 4.3904762914209385
+    estimated_time_remaining: '3:57:53.438423'
+    estimated_localtime_finish_date: 2023-Jun-21-21:38:33
+    estimated_total_time: '6:05:52.381457'
+    ns_per_day: 216.46854166075266
+- iteration: 2000
+  percent_complete: 40.0
+  mbar_analysis:
+    free_energy_in_kT: 29.56414367904837
+    standard_error_in_kT: 0.04954996907441151
+    number_of_uncorrelated_samples: 495.4758605957031
+    n_equilibrium_iterations: 361
+    statistical_inefficiency: 3.311967611312866
+  timing_data:
+    iteration_seconds: 4.29659366607666
+    average_seconds_per_iteration: 4.36971976674754
+    estimated_time_remaining: '3:38:33.529020'
+    estimated_localtime_finish_date: 2023-Jun-21-21:36:49
+    estimated_total_time: '6:04:08.598834'
+    ns_per_day: 217.49678485844868
+- iteration: 2250
+  percent_complete: 45.0
+  mbar_analysis:
+    free_energy_in_kT: 29.519922295357183
+    standard_error_in_kT: 0.04674738231930042
+    number_of_uncorrelated_samples: 551.5960693359375
+    n_equilibrium_iterations: 383
+    statistical_inefficiency: 3.3883490562438965
+  timing_data:
+    iteration_seconds: 4.403149604797363
+    average_seconds_per_iteration: 4.354789265530435
+    estimated_time_remaining: '3:19:40.025269'
+    estimated_localtime_finish_date: 2023-Jun-21-21:35:35
+    estimated_total_time: '6:02:53.946328'
+    ns_per_day: 218.24247789042823
+- iteration: 2500
+  percent_complete: 50.0
+  mbar_analysis:
+    free_energy_in_kT: 29.486207123201375
+    standard_error_in_kT: 0.04366509458130863
+    number_of_uncorrelated_samples: 631.0901489257812
+    n_equilibrium_iterations: 401
+    statistical_inefficiency: 3.329159736633301
+  timing_data:
+    iteration_seconds: 4.245116233825684
+    average_seconds_per_iteration: 4.343600138133409
+    estimated_time_remaining: '3:01:03.343945'
+    estimated_localtime_finish_date: 2023-Jun-21-21:34:39
+    estimated_total_time: '6:01:58.000691'
+    ns_per_day: 218.8046711888215
+- iteration: 2750
+  percent_complete: 55.0
+  mbar_analysis:
+    free_energy_in_kT: 29.47105498158689
+    standard_error_in_kT: 0.04033907532307216
+    number_of_uncorrelated_samples: 735.0859985351562
+    n_equilibrium_iterations: 358
+    statistical_inefficiency: 3.2567617893218994
+  timing_data:
+    iteration_seconds: 4.192066669464111
+    average_seconds_per_iteration: 4.33146491480897
+    estimated_time_remaining: '2:42:30.127523'
+    estimated_localtime_finish_date: 2023-Jun-21-21:33:38
+    estimated_total_time: '6:00:57.324574'
+    ns_per_day: 219.41768401508926
+- iteration: 3000
+  percent_complete: 60.0
+  mbar_analysis:
+    free_energy_in_kT: 29.50604070817368
+    standard_error_in_kT: 0.041565557740106986
+    number_of_uncorrelated_samples: 701.322509765625
+    n_equilibrium_iterations: 181
+    statistical_inefficiency: 4.022400379180908
+  timing_data:
+    iteration_seconds: 4.1620848178863525
+    average_seconds_per_iteration: 4.330560290602773
+    estimated_time_remaining: '2:24:25.451141'
+    estimated_localtime_finish_date: 2023-Jun-21-21:33:33
+    estimated_total_time: '6:00:52.801453'
+    ns_per_day: 219.46351885744406
+- iteration: 3250
+  percent_complete: 65.0
+  mbar_analysis:
+    free_energy_in_kT: 29.485938925372455
+    standard_error_in_kT: 0.04027245976494322
+    number_of_uncorrelated_samples: 744.7237548828125
+    n_equilibrium_iterations: 33
+    statistical_inefficiency: 4.322408199310303
+  timing_data:
+    iteration_seconds: 5.366264343261719
+    average_seconds_per_iteration: 4.334783014865169
+    estimated_time_remaining: '2:06:30.205059'
+    estimated_localtime_finish_date: 2023-Jun-21-21:33:54
+    estimated_total_time: '6:01:13.915074'
+    ns_per_day: 219.24972870402414
+- iteration: 3500
+  percent_complete: 70.0
+  mbar_analysis:
+    free_energy_in_kT: 29.459200069714466
+    standard_error_in_kT: 0.03997332655061403
+    number_of_uncorrelated_samples: 752.3770141601562
+    n_equilibrium_iterations: 246
+    statistical_inefficiency: 4.327617645263672
+  timing_data:
+    iteration_seconds: 4.374445915222168
+    average_seconds_per_iteration: 4.3385367855476495
+    estimated_time_remaining: '1:48:32.143715'
+    estimated_localtime_finish_date: 2023-Jun-21-21:34:13
+    estimated_total_time: '6:01:32.683928'
+    ns_per_day: 219.0600303692094
+- iteration: 3750
+  percent_complete: 75.0
+  mbar_analysis:
+    free_energy_in_kT: 29.46857143379436
+    standard_error_in_kT: 0.038754884516049984
+    number_of_uncorrelated_samples: 806.8871459960938
+    n_equilibrium_iterations: 38
+    statistical_inefficiency: 4.602874279022217
+  timing_data:
+    iteration_seconds: 4.188739061355591
+    average_seconds_per_iteration: 4.3429459507988755
+    estimated_time_remaining: '1:30:33.025384'
+    estimated_localtime_finish_date: 2023-Jun-21-21:34:35
+    estimated_total_time: '6:01:54.729754'
+    ns_per_day: 218.8376302093228
+- iteration: 4000
+  percent_complete: 80.0
+  mbar_analysis:
+    free_energy_in_kT: 29.451497859110088
+    standard_error_in_kT: 0.03848587134527328
+    number_of_uncorrelated_samples: 814.1357421875
+    n_equilibrium_iterations: 41
+    statistical_inefficiency: 4.86528205871582
+  timing_data:
+    iteration_seconds: 4.181723356246948
+    average_seconds_per_iteration: 4.338402857807882
+    estimated_time_remaining: '1:12:22.741261'
+    estimated_localtime_finish_date: 2023-Jun-21-21:34:13
+    estimated_total_time: '6:01:32.014289'
+    ns_per_day: 219.06679281513763
+- iteration: 4250
+  percent_complete: 85.0
+  mbar_analysis:
+    free_energy_in_kT: 29.42938433368428
+    standard_error_in_kT: 0.03834447579732826
+    number_of_uncorrelated_samples: 829.0986938476562
+    n_equilibrium_iterations: 171
+    statistical_inefficiency: 4.922212600708008
+  timing_data:
+    iteration_seconds: 4.448785066604614
+    average_seconds_per_iteration: 4.331774216815987
+    estimated_time_remaining: '0:54:13.162437'
+    estimated_localtime_finish_date: 2023-Jun-21-21:33:39
+    estimated_total_time: '6:00:58.871084'
+    ns_per_day: 219.40201691734967
+- iteration: 4500
+  percent_complete: 90.0
+  mbar_analysis:
+    free_energy_in_kT: 29.43774644926218
+    standard_error_in_kT: 0.036812557283888325
+    number_of_uncorrelated_samples: 882.37646484375
+    n_equilibrium_iterations: 181
+    statistical_inefficiency: 4.897002696990967
+  timing_data:
+    iteration_seconds: 6.083565711975098
+    average_seconds_per_iteration: 4.4084184158110675
+    estimated_time_remaining: '0:36:48.617626'
+    estimated_localtime_finish_date: 2023-Jun-21-21:40:03
+    estimated_total_time: '6:07:22.092079'
+    ns_per_day: 215.58752150007618
+- iteration: 4750
+  percent_complete: 95.0
+  mbar_analysis:
+    free_energy_in_kT: 29.459469252125906
+    standard_error_in_kT: 0.035683370153013386
+    number_of_uncorrelated_samples: 939.5467529296875
+    n_equilibrium_iterations: 191
+    statistical_inefficiency: 4.85446834564209
+  timing_data:
+    iteration_seconds: 4.69129753112793
+    average_seconds_per_iteration: 4.505656547861667
+    estimated_time_remaining: '0:18:50.919794'
+    estimated_localtime_finish_date: 2023-Jun-21-21:48:09
+    estimated_total_time: '6:15:28.282739'
+    ns_per_day: 210.93485264673564
+- iteration: 5000
+  percent_complete: 100.0
+  mbar_analysis:
+    free_energy_in_kT: 29.494153167552405
+    standard_error_in_kT: 0.03282445382120059
+    number_of_uncorrelated_samples: 1106.029296875
+    n_equilibrium_iterations: 251
+    statistical_inefficiency: 4.295546054840088
+  timing_data:
+    iteration_seconds: 5.0203094482421875
+    average_seconds_per_iteration: 4.534589141959023
+    estimated_time_remaining: '0:00:04.534589'
+    estimated_localtime_finish_date: 2023-Jun-21-21:50:34
+    estimated_total_time: '6:17:52.945710'
+    ns_per_day: 209.58899918977238
