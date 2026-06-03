@@ -15,14 +15,11 @@ tags:
   system:
     - protein
     - membrane
-    - small_molecule
+    - ligand
   protocol:
-    - standard_md
+    - classical_md
   task:
-    - trajectory_postprocessing
-    - analysis_rmsd
-    - index_generation
-    - result_interpretation
+    - analysis
   tool:
     - gromacs
 
