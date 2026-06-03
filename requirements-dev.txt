@@ -1,0 +1,5 @@
+PyYAML
+jsonschema
+natsort
+pytest>=7.0
+pytest-cov
