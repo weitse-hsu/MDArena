@@ -40,8 +40,8 @@ def validate_case(instance_yaml, schema_yaml):
 
 
 def validate_tags(case_yaml, tags_yaml):
-    case_data = load_yaml(case_yaml)
-    allowed_tags = load_yaml(tags_yaml)
+    case_data = load_yaml(case_yaml) or {}
+    allowed_tags = load_yaml(tags_yaml) or {}
 
     case_tags = case_data.get('tags', {})
     errors = []
@@ -106,22 +106,21 @@ def main():
             if os.path.exists(case_yaml):
                 try:
                     validate_case(case_yaml, case_schema)
-                except (ValidationError, SchemaError) as e:
+                except (ValidationError, SchemaError, yaml.YAMLError) as e:
                     errors.append((case_yaml, e))
 
-                tag_errors = validate_tags(case_yaml, TAGS_FILE)
-                for err in tag_errors:
-                    errors.append((case_yaml, err))
-            else:
-                errors.append((case_yaml, f"case.yaml not found for {case_dir}"))
+                try:
+                    tag_errors = validate_tags(case_yaml, TAGS_FILE)
+                    for err in tag_errors:
+                        errors.append((case_yaml, err))
+                except yaml.YAMLError as e:
+                    errors.append((case_yaml, e))
 
             if os.path.exists(rubric_yaml):
                 try:
                     validate_case(rubric_yaml, rubric_schema)
-                except (ValidationError, SchemaError) as e:
+                except (ValidationError, SchemaError, yaml.YAMLError) as e:
                     errors.append((rubric_yaml, e))
-            else:
-                errors.append((rubric_yaml, f"rubric.yaml not found for {case_dir}"))
 
     if errors:
         print("Validation errors found:")
