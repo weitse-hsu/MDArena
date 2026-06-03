@@ -1,0 +1,15 @@
+coverage:
+  status:
+    project:
+      default:
+        target: auto        # maintain or improve coverage on every push
+        threshold: 2%       # allow up to 2% drop before failing
+    patch:
+      default:
+        target: auto
+        threshold: 5%       # new code in a PR must be ≥ (existing − 5%)
+
+comment:
+  layout: "reach,diff,flags,files"
+  behavior: default
+  require_changes: true     # only comment when coverage changes

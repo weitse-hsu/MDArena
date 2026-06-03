@@ -1,0 +1,51 @@
+version: 2.1
+
+orbs:
+  codecov: codecov/codecov@4.2.0
+
+jobs:
+
+  test:
+    docker:
+      - image: cimg/python:3.11
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: pip install -r requirements-dev.txt
+      - run:
+          name: Run unit tests with coverage
+          command: pytest tests/ --cov=scripts --cov-report=xml --cov-report=term-missing
+      - codecov/upload:
+          file: coverage.xml
+
+  validate:
+    docker:
+      - image: cimg/python:3.11
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: pip install PyYAML jsonschema natsort
+      - run:
+          name: Validate benchmark cases
+          command: python scripts/validate_cases.py
+
+  lint:
+    docker:
+      - image: cimg/python:3.11
+    steps:
+      - checkout
+      - run:
+          name: Install flake8
+          command: pip install flake8
+      - run:
+          name: Run flake8
+          command: flake8 .
+
+workflows:
+  ci:
+    jobs:
+      - test
+      - validate
+      - lint
