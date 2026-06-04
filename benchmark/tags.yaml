@@ -12,9 +12,9 @@ protocol:
 task:
   - system_preparation
   - parameterization
+  - simulation_settings
   - analysis
   - troubleshooting
-  - simulation_settings
 
 tool:
   - gromacs
