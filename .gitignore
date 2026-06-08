@@ -1,142 +1,81 @@
-# Byte-compiled / optimized / DLL files
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.tox/
+.nox/
+.hypothesis/
 
-# C extensions
-*.so
+# Test and coverage output
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+nosetests.xml
+*.cover
 
-# Distribution / packaging
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+# Python packaging and build output
+/build/
+/dist/
+/downloads/
+/eggs/
+/.eggs/
+/sdist/
+/wheels/
 *.egg-info/
-.installed.cfg
 *.egg
-
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
-
-# Installer logs
+.installed.cfg
+*.so
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.coverage
-.coverage.*
-.cache
-.pytest_cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
+# Local virtual environments
+/.venv/
+/venv/
+/env/
+/ENV/
 
-# Translations
-*.mo
-*.pot
-
-# Django stuff:
-*.log
-local_settings.py
-
-# Flask stuff:
-instance/
-.webassets-cache
-
-# Scrapy stuff:
-.scrapy
-
-# Sphinx documentation
+# Documentation and notebook output
 docs/_build/
+/site/
+.ipynb_checkpoints/
 
-# PyBuilder
-target/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# pyenv
-.python-version
-
-# celery beat schedule file
-celerybeat-schedule
-
-# SageMath parsed files
-*.sage.py
-
-# dotenv
+# Local config, secrets, and agent state
 .env
+.env.*
+!.env.example
+**/.claude/settings.local.json
+/.codex/
+/.agents/
+/agent_outputs/
 
-# virtualenv
-.venv
-venv/
-ENV/
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# Pycharm settings
-.idea
+# Editors and OS files
+.DS_Store
+.idea/
 *.iml
 *.iws
 *.ipr
-
-# Ignore Sublime Text settings
 *.sublime-workspace
 *.sublime-project
-
-# vim swap
+.spyderproject
+.spyproject
+.ropeproject
 *.swp
 
-# mkdocs documentation
-/site
+# Root-level scratch files and archives
+/tmp/
+/tmp_*/
+/tmp-*/
+/tmp_*.zip
+/tmp-*.zip
+/tmp*.zip
 
-# mypy
-.mypy_cache/
+# Known local runtime output from bundled benchmark data
+benchmark/data/**/md.log
 
-# profraw files from LLVM? Unclear exactly what triggers this
-# There are reports this comes from LLVM profiling, but also Xcode 9.
-*profraw
-
-# In-tree generated files
-*/_version.py
-# Cookiecutter-CMS Test Artifacts
-/tests/CI_files
-
-# Others
-.DS_Store
-.ipynb_checkpoints
-__pycache__
-*.tsv
-*.fasta
-*.m8
-tmp
-allvsallaln*
-allvsallpref*
-*.dbtype
-*.index
-*.lookup
-*.source
-
-# Project-specific files
-agent_outputs/
+# Keep benchmark data visible by default: cases may legitimately include files
+# such as .csv, .tsv, .fasta, .m8, .log, .xvg, .gro, .top, .tpr, .xtc, and .ndx.
