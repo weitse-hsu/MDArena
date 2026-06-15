@@ -1,0 +1,230 @@
+            --------------------------------------------------------
+                             AMBER SQM VERSION 19
+ 
+                                     By
+              Ross C. Walker, Michael F. Crowley, Scott Brozell,
+                         Tim Giese, Andreas W. Goetz,
+                        Tai-Sung Lee and David A. Case
+ 
+            --------------------------------------------------------
+ 
+
+--------------------------------------------------------------------------------
+  QM CALCULATION INFO
+--------------------------------------------------------------------------------
+
+| QMMM: Citation for AMBER QMMM Run:
+| QMMM: R.C. Walker, M.F. Crowley and D.A. Case, J. COMP. CHEM. 29:1019, 2008
+
+QMMM: SINGLET STATE CALCULATION
+QMMM: RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 46
+
+| QMMM: *** Selected Hamiltonian *** 
+| QMMM: AM1         
+
+| QMMM: *** Parameter sets in use ***
+| QMMM: C : M.J.S.DEWAR et al. JACS, 107, 3902, (1985)
+| QMMM: N : M.J.S.DEWAR et al. JACS, 107, 3902, (1985)
+| QMMM: O : M.J.S.DEWAR et al. JACS, 107, 3902, (1985)
+| QMMM: H : M.J.S.DEWAR et al. JACS, 107, 3902, (1985)
+
+| QMMM: *** SCF convergence criteria ***
+| QMMM: Energy change                :  0.1D-09 kcal/mol
+| QMMM: Error matrix |FP-PF|         :  0.1D+00 au
+| QMMM: Density matrix change        :  0.5D-06
+| QMMM: Maximum number of SCF cycles :     1000
+
+| QMMM: *** Diagonalization Routine Information ***
+| QMMM: Pseudo diagonalizations are allowed.
+| QMMM: Auto diagonalization routine selection is in use.
+| QMMM:
+| QMMM: Timing diagonalization routines:
+| QMMM:                              norbs =       84
+| QMMM:    diag iterations used for timing =       15
+| QMMM:
+| QMMM:              Internal diag routine = 0.012607 seconds
+| QMMM:                 Dspev diag routine = 0.850100 seconds
+| QMMM:                Dspevd diag routine = 0.029610 seconds
+| QMMM:                Dspevx diag routine = 0.065578 seconds
+| QMMM:                 Dsyev diag routine = 0.021422 seconds
+| QMMM:                Dsyevd diag routine = 0.006189 seconds
+| QMMM:                Dsyevr diag routine = 0.011616 seconds
+| QMMM:
+| QMMM:                Pseudo diag routine = 0.005355 seconds
+| QMMM:
+| QMMM: Using dsyevd routine (diag_routine=6).
+
+  QMMM: QM Region Cartesian Coordinates (*=link atom) 
+  QMMM: QM_NO.   MM_NO.  ATOM         X         Y         Z
+  QMMM:     1        1      C       -2.7510   -1.6820   -1.3150
+  QMMM:     2        2      C       -2.4980   -1.9060    0.1660
+  QMMM:     3        3      N       -3.5140   -1.1530    0.9570
+  QMMM:     4        4      C       -1.0930   -1.5220    0.6760
+  QMMM:     5        5      O       -0.6340   -2.0890    1.6670
+  QMMM:     6        6      N       -0.5340   -0.3840    0.1170
+  QMMM:     7        7      C       -0.1260    0.6810    1.0760
+  QMMM:     8        8      C        0.7470    1.7540    0.4140
+  QMMM:     9        9      C        2.0090    1.2100   -0.2210
+  QMMM:    10       10      C        2.9800    0.5660    0.5580
+  QMMM:    11       11      C        4.1470    0.0720   -0.0280
+  QMMM:    12       12      C        4.3590    0.2230   -1.3960
+  QMMM:    13       13      C        3.4050    0.8700   -2.1800
+  QMMM:    14       14      C        2.2370    1.3630   -1.5950
+  QMMM:    15       15      C       -1.3870    1.4320    1.6330
+  QMMM:    16       16      O       -2.4920    1.0230    1.1220
+  QMMM:    17       17      O       -1.2080    2.2930    2.5230
+  QMMM:    18       18      H       -1.9490   -2.1220   -1.9170
+  QMMM:    19       19      H       -3.6940   -2.1480   -1.6190
+  QMMM:    20       20      H       -2.8170   -0.6190   -1.5690
+  QMMM:    21       21      H       -2.6560   -2.9660    0.3960
+  QMMM:    22       22      H       -3.2520   -0.1230    0.9280
+  QMMM:    23       23      H       -3.4130   -1.3410    1.9600
+  QMMM:    24       24      H       -4.4860   -1.2210    0.6640
+  QMMM:    25       25      H       -1.0480    0.0440   -0.6410
+  QMMM:    26       26      H        0.3910    0.2100    1.9210
+  QMMM:    27       27      H        1.0430    2.5170    1.1460
+  QMMM:    28       28      H        0.1580    2.2850   -0.3470
+  QMMM:    29       29      H        2.8330    0.4470    1.6300
+  QMMM:    30       30      H        4.8910   -0.4270    0.5880
+  QMMM:    31       31      H        5.2690   -0.1580   -1.8500
+  QMMM:    32       32      H        3.5740    0.9960   -3.2460
+  QMMM:    33       33      H        1.5080    1.8740   -2.2200
+
+--------------------------------------------------------------------------------
+  RESULTS
+--------------------------------------------------------------------------------
+
+      iter         sqm energy              rms gradient
+      ----    -------------------    -----------------------
+xmin    10     -103.9409 kcal/mol        1.6907 kcal/(mol*A)
+xmin    20     -107.9143 kcal/mol        0.6290 kcal/(mol*A)
+xmin    30     -108.7520 kcal/mol        2.1432 kcal/(mol*A)
+xmin    40     -109.9395 kcal/mol        1.4950 kcal/(mol*A)
+xmin    50     -110.4355 kcal/mol        0.8193 kcal/(mol*A)
+xmin    60     -110.9307 kcal/mol        1.5193 kcal/(mol*A)
+xmin    70     -112.2162 kcal/mol        1.4496 kcal/(mol*A)
+xmin    80     -112.8035 kcal/mol        1.2355 kcal/(mol*A)
+xmin    90     -113.3611 kcal/mol        1.9959 kcal/(mol*A)
+xmin   100     -113.6303 kcal/mol        0.4867 kcal/(mol*A)
+xmin   110     -113.7412 kcal/mol        0.1385 kcal/(mol*A)
+xmin   120     -113.7703 kcal/mol        0.0698 kcal/(mol*A)
+xmin   130     -113.7809 kcal/mol        0.0827 kcal/(mol*A)
+xmin   140     -113.8084 kcal/mol        0.2584 kcal/(mol*A)
+xmin   150     -113.8177 kcal/mol        0.0987 kcal/(mol*A)
+xmin   160     -113.8211 kcal/mol        0.0378 kcal/(mol*A)
+xmin   170     -113.8220 kcal/mol        0.0227 kcal/(mol*A)
+xmin   180     -113.8235 kcal/mol        0.0260 kcal/(mol*A)
+xmin   190     -113.8244 kcal/mol        0.0116 kcal/(mol*A)
+xmin   200     -113.8254 kcal/mol        0.0205 kcal/(mol*A)
+xmin   210     -113.8257 kcal/mol        0.0107 kcal/(mol*A)
+xmin   220     -113.8259 kcal/mol        0.0202 kcal/(mol*A)
+xmin   230     -113.8261 kcal/mol        0.0053 kcal/(mol*A)
+xmin   240     -113.8262 kcal/mol        0.0089 kcal/(mol*A)
+xmin   250     -113.8263 kcal/mol        0.0074 kcal/(mol*A)
+xmin   260     -113.8263 kcal/mol        0.0048 kcal/(mol*A)
+xmin   270     -113.8263 kcal/mol        0.0019 kcal/(mol*A)
+xmin   280     -113.8263 kcal/mol        0.0033 kcal/(mol*A)
+xmin   290     -113.8264 kcal/mol        0.0029 kcal/(mol*A)
+xmin   300     -113.8264 kcal/mol        0.0040 kcal/(mol*A)
+xmin   310     -113.8264 kcal/mol        0.0013 kcal/(mol*A)
+  ... geometry converged !
+ 
+ Final MO eigenvalues (eV):
+ -41.2356  -39.7550  -39.6425  -36.8045  -36.6807  -36.2372  -33.4495  -31.7388
+ -30.6932  -29.8979  -26.1680  -24.9645  -23.5672  -22.5834  -21.7748  -21.3973
+ -19.2850  -18.4161  -17.8066  -17.6735  -17.2074  -16.6828  -16.5274  -16.2873
+ -16.0669  -15.8350  -15.1319  -15.0049  -14.6401  -14.4893  -14.1985  -13.9049
+ -13.5765  -13.5207  -13.2814  -13.1160  -12.7625  -12.2908  -12.0728  -12.0382
+ -11.6635  -11.3218  -10.4335  -10.2581   -9.9764   -9.7592    0.1037    0.2455
+   0.9306    1.0031    1.8272    2.3211    2.5625    2.7287    3.1066    3.2111
+   3.4163    3.5055    3.5560    3.6485    3.6991    3.7230    3.8285    3.8864
+   3.9844    4.0871    4.1881    4.2308    4.3303    4.4388    4.4508    4.8059
+   4.8137    4.8667    5.2648    5.3083    5.3563    5.4121    5.6664    5.7962
+   5.8724    6.0845    6.5907    6.8828
+
+ Heat of formation   =       -113.82636471 kcal/mol  (       -4.93588156 eV)
+
+ Total SCF energy    =     -72245.58273347 kcal/mol  (    -3132.80355290 eV)
+ Electronic energy   =    -442364.60873658 kcal/mol  (   -19182.36887978 eV)
+ Core-core repulsion =     370119.02600311 kcal/mol  (    16049.56532688 eV)
+ 
+    Atomic Charges for Step       1 :
+  Atom    Element       Mulliken Charge
+     1      C                 -0.221
+     2      C                 -0.036
+     3      N                 -0.363
+     4      C                  0.307
+     5      O                 -0.404
+     6      N                 -0.356
+     7      C                 -0.003
+     8      C                 -0.130
+     9      C                 -0.082
+    10      C                 -0.122
+    11      C                 -0.126
+    12      C                 -0.127
+    13      C                 -0.128
+    14      C                 -0.128
+    15      C                  0.281
+    16      O                 -0.291
+    17      O                 -0.309
+    18      H                  0.099
+    19      H                  0.083
+    20      H                  0.093
+    21      H                  0.097
+    22      H                  0.257
+    23      H                  0.163
+    24      H                  0.162
+    25      H                  0.255
+    26      H                  0.126
+    27      H                  0.117
+    28      H                  0.116
+    29      H                  0.134
+    30      H                  0.135
+    31      H                  0.134
+    32      H                  0.133
+    33      H                  0.132
+ Total Mulliken Charge =      -0.000
+ 
+                  X        Y        Z     TOTAL  
+  QM DIPOLE     0.982   -3.766   -4.734    6.129
+ 
+ Final Structure
+
+  QMMM: QM Region Cartesian Coordinates (*=link atom) 
+  QMMM: QM_NO.   MM_NO.  ATOM         X         Y         Z
+  QMMM:     1        1      C       -1.3044   -2.5295   -1.0124
+  QMMM:     2        2      C       -2.3662   -1.7653   -0.2229
+  QMMM:     3        3      N       -3.1960   -0.9157   -1.0539
+  QMMM:     4        4      C       -1.6375   -0.9588    0.8740
+  QMMM:     5        5      O       -1.5641   -1.4145    2.0363
+  QMMM:     6        6      N       -1.0630    0.2442    0.5457
+  QMMM:     7        7      C       -0.2463    0.9799    1.4775
+  QMMM:     8        8      C        0.7449    1.9325    0.7858
+  QMMM:     9        9      C        1.6497    1.2173   -0.1510
+  QMMM:    10       10      C        2.7559    0.5106    0.3362
+  QMMM:    11       11      C        3.6124   -0.1476   -0.5443
+  QMMM:    12       12      C        3.3725   -0.1044   -1.9179
+  QMMM:    13       13      C        2.2732    0.5993   -2.4090
+  QMMM:    14       14      C        1.4140    1.2573   -1.5302
+  QMMM:    15       15      C       -1.0906    1.8053    2.4556
+  QMMM:    16       16      O       -1.7678    1.1703    3.4467
+  QMMM:    17       17      O       -1.2036    3.0307    2.4622
+  QMMM:    18       18      H       -0.6704   -3.1127   -0.3017
+  QMMM:    19       19      H       -1.7892   -3.2399   -1.7244
+  QMMM:    20       20      H       -0.6509   -1.8333   -1.5905
+  QMMM:    21       21      H       -2.9856   -2.5277    0.3482
+  QMMM:    22       22      H       -1.6641    0.2061    3.3696
+  QMMM:    23       23      H       -4.0338   -0.6587   -0.5731
+  QMMM:    24       24      H       -3.4195   -1.3708   -1.9151
+  QMMM:    25       25      H       -1.1424    0.6020   -0.3783
+  QMMM:    26       26      H        0.3393    0.2340    2.1019
+  QMMM:    27       27      H        1.3423    2.4350    1.5940
+  QMMM:    28       28      H        0.1741    2.7390    0.2511
+  QMMM:    29       29      H        2.9492    0.4788    1.4190
+  QMMM:    30       30      H        4.4803   -0.6997   -0.1543
+  QMMM:    31       31      H        4.0509   -0.6216   -2.6121
+  QMMM:    32       32      H        2.0842    0.6391   -3.4920
+  QMMM:    33       33      H        0.5516    1.8173   -1.9225
+
+           --------- Calculation Completed ----------
+
