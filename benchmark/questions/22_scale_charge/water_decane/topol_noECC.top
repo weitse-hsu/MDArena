@@ -1,0 +1,26 @@
+;This is the topology file for the DECANE-WATER-DECANE system
+
+#include "oplsaa_dec.ff/forcefield.itp"
+;
+; Include TIP4P topologies
+#include "oplsaa_dec.ff/spce.itp"
+;
+; Include ion topologies 
+#include "oplsaa_dec.ff/ions.itp"
+;
+; Include decane topologies
+#include "oplsaa_dec.ff/decane.itp"
+;
+; System specifications
+[ system ]
+;name of system
+Ions and water
+;
+[ molecules ]
+; molecule name nr." 
+
+UNK    185
+SOL         1158
+NA               22
+CL               22
+UNK    185

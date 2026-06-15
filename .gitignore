@@ -49,7 +49,9 @@ docs/_build/
 .env.*
 !.env.example
 **/.claude/settings.local.json
-/.codex/
+/.codex/*
+!/.codex/skills/
+!/.codex/skills/**
 /.agents/
 /agent_outputs/
 

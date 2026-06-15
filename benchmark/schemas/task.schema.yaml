@@ -34,9 +34,12 @@ properties:
     items:
       type: object
       additionalProperties: false
-      required: [path, type, description]
+      required: [source_path, sandbox_path, type, description]
       properties:
-        path:
+        source_path:
+          type: string
+          minLength: 1
+        sandbox_path:
           type: string
           minLength: 1
         type:
@@ -52,9 +55,12 @@ properties:
     items:
       type: object
       additionalProperties: false
-      required: [path, type, description]
+      required: [source_path, sandbox_path, type, description]
       properties:
-        path:
+        source_path:
+          type: string
+          minLength: 1
+        sandbox_path:
           type: string
           minLength: 1
         type:
