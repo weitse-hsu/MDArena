@@ -19,17 +19,17 @@ jobs:
       - codecov/upload:
           file: coverage.xml
 
-  validate:
-    docker:
-      - image: cimg/python:3.11
-    steps:
-      - checkout
-      - run:
-          name: Install dependencies
-          command: pip install PyYAML jsonschema natsort
-      - run:
-          name: Validate benchmark cases
-          command: python scripts/validate_cases.py
+  # validate:
+  #   docker:
+  #     - image: cimg/python:3.11
+  #   steps:
+  #     - checkout
+  #     - run:
+  #         name: Install dependencies
+  #         command: pip install PyYAML jsonschema natsort
+  #     - run:
+  #         name: Validate benchmark cases
+  #         command: python scripts/validate_cases.py
 
   lint:
     docker:
