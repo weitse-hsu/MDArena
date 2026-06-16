@@ -252,7 +252,8 @@ def looks_like_large_data_task(raw: dict[str, Any]) -> bool:
     ).lower()
     tags = raw.get("tags")
     if isinstance(tags, dict):
-        haystack += " " + " ".join(str(value).lower() for values in tags.values() for value in (values if isinstance(values, list) else [values]))
+        tag_values = (value for values in tags.values() for value in (values if isinstance(values, list) else [values]))
+        haystack += " " + " ".join(str(v).lower() for v in tag_values)
     return any(token in haystack for token in ("traj", "trajectory", "xtc", "tpr", "analysis"))
 
 
