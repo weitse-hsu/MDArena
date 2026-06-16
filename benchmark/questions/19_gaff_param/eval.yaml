@@ -1,0 +1,7 @@
+version: 1
+case_id: 19_gaff_param
+checks:
+  - type: file_exists
+    path: outputs/ligand.gro
+  - type: file_exists
+    path: outputs/ligand.top

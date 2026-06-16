@@ -1,0 +1,5 @@
+interface:
+  display_name: "Promote MD Question"
+  short_description: "Promote draft MD benchmark questions"
+  default_prompt: "Use $promote-md-question to promote a draft benchmark question and scaffold its eval."
+
