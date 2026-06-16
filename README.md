@@ -3,7 +3,7 @@
 </p>
 
 [![CircleCI](https://dl.circleci.com/status-badge/img/gh/weitse-hsu/MDArena/tree/main.svg?style=shield&circle-token=CCIPRJ_FrW6qm6jPxRECRgqAEMYvf_44d7a287b094f11b95cbcd36810be8ad891a4c52)](https://app.circleci.com/pipelines/github/weitse-hsu/MDArena?branch=main)
-[![codecov](https://codecov.io/gh/weitse-hsu/md-arena/branch/main/graph/badge.svg?token=DWztX6DPNF)](https://codecov.io/gh/weitse-hsu/md-arena)
+[![codecov](https://codecov.io/gh/weitse-hsu/MDArena/branch/main/graph/badge.svg)](https://codecov.io/gh/weitse-hsu/MDArena)
 [![case validation](https://github.com/weitse-hsu/MDArena/actions/workflows/validate-benchmark.yaml/badge.svg)](https://github.com/weitse-hsu/MDArena/actions/workflows/validate-benchmark.yaml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Website](https://img.shields.io/badge/website-online-blue)](https://your-webpage-url.com)
