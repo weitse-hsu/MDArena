@@ -34,7 +34,7 @@ python3 .codex/skills/promote-md-question/scripts/promote_question.py SOURCE --t
 
 7. Read the promoted `ques.yaml` and newly drafted `eval.yaml`.
 8. Make only safe mechanical edits unless the user gives scientific criteria.
-9. Do not run `scripts/validate_question_evals.py`; there is no validation step
+9. Do not run `scripts/validate_cases.py`; there is no validation step
    for this workflow.
 10. Finish with changed files and unresolved TODOs.
 
