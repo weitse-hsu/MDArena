@@ -1,3 +1,10 @@
+[tool.ruff]
+line-length = 120
+exclude = ["benchmark/data"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]

@@ -103,5 +103,5 @@ If you need to add new large files:
 - if not, add the appropriate pattern with `git lfs track <file_pattern>` and commit the updated [`.gitattributes`](.gitattributes). To install Git LFS, simply run `git lfs install`.
 
 ## Coding style
-- If you are adding or updating code, such as custom evaluation scripts or validation scripts, please ensure that your code follows the project’s coding style and is free from linting errors examined by `flake8`.
+- If you are adding or updating code, such as custom evaluation scripts or validation scripts, please ensure that your code follows the project’s coding style and is free from linting errors. Run `ruff check .` locally before opening a PR.
 - For any new code, please include docstrings that follow the [NumPy docstrings standard](https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard).
