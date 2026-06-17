@@ -1,2 +1,0 @@
-frame=24
-gate_distance_A=29.904720

@@ -1,7 +1,0 @@
-source leaprc.gaff
-loadamberparams work_gaff/ligand.frcmod
-LIG = loadmol2 work_gaff/ligand_gaff.mol2
-check LIG
-saveamberparm LIG work_gaff/ligand.prmtop work_gaff/ligand.inpcrd
-savepdb LIG work_gaff/ligand_leap.pdb
-quit

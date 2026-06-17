@@ -1,5 +1,0 @@
-version: 1
-case_id: 25_star_monomer
-checks:
-  - type: file_exists
-    path: outputs/monomer.pdb

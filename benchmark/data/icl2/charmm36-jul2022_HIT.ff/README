@@ -1,8 +1,0 @@
-Editied ions.itp file to enable :
-#ifdef POSRES_MG
-; Position restraint for each MG ion
-[ position_restraints ]
-;  i funct       fcx        fcy        fcz
-   1    1       POSRES_MG       POSRES_MG       POSRES_MG
-#endif
-
