@@ -18,6 +18,7 @@ coverage.xml
 nosetests.xml
 *.cover
 
+
 # Python packaging and build output
 /build/
 /dist/
@@ -76,8 +77,6 @@ docs/_build/
 /tmp-*.zip
 /tmp*.zip
 
-# Known local runtime output from bundled benchmark data
-benchmark/data/**/md.log
 
-# Keep benchmark data visible by default: cases may legitimately include files
-# such as .csv, .tsv, .fasta, .m8, .log, .xvg, .gro, .top, .tpr, .xtc, and .ndx.
+# Agentic loops
+.loops
