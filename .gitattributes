@@ -1,6 +1,12 @@
 *.xtc filter=lfs diff=lfs merge=lfs -text
 *.trr filter=lfs diff=lfs merge=lfs -text
 *.tpr filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.gro filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.pdb filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.top filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.rtp filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.mtp filter=lfs diff=lfs merge=lfs -text
+tasks/**/*.ndx filter=lfs diff=lfs merge=lfs -text
 *.itp filter=lfs diff=lfs merge=lfs -text
 *.psf filter=lfs diff=lfs merge=lfs -text
 *.hdb filter=lfs diff=lfs merge=lfs -text
