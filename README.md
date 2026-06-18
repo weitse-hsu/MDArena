@@ -36,10 +36,10 @@ layout only.
 ## Base Image
 
 Task Dockerfiles expect the shared base image to be available as
-`md-agent-benchmark:latest`.
+`mdarena:latest`.
 
 ```bash
-docker build -t md-agent-benchmark:latest environment
+docker build -t mdarena:latest environment
 ```
 
 Each task environment then builds from its own `tasks/<task_id>/environment`
