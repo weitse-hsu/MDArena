@@ -32,7 +32,7 @@ environment/Dockerfile
 Task Dockerfiles generally use:
 
 ```dockerfile
-FROM md-agent-benchmark:latest
+FROM mdarena:latest
 ```
 
 ## Removed Framework
