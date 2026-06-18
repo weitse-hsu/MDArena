@@ -1,4 +1,4 @@
-FROM md-agent-benchmark:latest
+FROM mdarena:latest
 
 WORKDIR /app
 COPY inputs/ /app/inputs/
