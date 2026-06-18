@@ -69,7 +69,7 @@ def main() -> int:
             "instruction.md",
             "environment/Dockerfile",
             "tests/test.sh",
-            "tests/test_outputs.py",
+            "tests/checks.py",
         ]
         for item in required:
             if not (task_dir / item).is_file():
@@ -135,12 +135,12 @@ def main() -> int:
         test_sh = task_dir / "tests" / "test.sh"
         if test_sh.is_file():
             text = test_sh.read_text(encoding="utf-8", errors="replace")
-            if "/logs/verifier/reward.txt" not in text:
+            if "rewardkit" not in text:
                 status = "fail"
-                notes.append("test.sh does not write reward.txt")
-            if "pytest" not in text:
+                notes.append("test.sh does not invoke rewardkit")
+            if "pytest" in text:
                 status = "fail"
-                notes.append("test.sh does not invoke pytest")
+                notes.append("test.sh still invokes pytest")
             if not os.access(test_sh, os.X_OK):
                 warnings.append(f"{rel(test_sh)} is not executable; Harbor can still run it through bash.")
 
@@ -154,11 +154,17 @@ def main() -> int:
             status = "fail"
             notes.append("Git LFS pointer files present: " + ", ".join(pointer_files[:3]))
 
-        test_py = task_dir / "tests" / "test_outputs.py"
+        test_py = task_dir / "tests" / "checks.py"
         if test_py.is_file():
             text = test_py.read_text(encoding="utf-8", errors="replace")
             outputs = sorted(set(re.findall(r"/app/outputs/[A-Za-z0-9_.\-/]+", text)))
             final_answer_only = "assert_final_answer_contains" in text and "/app/outputs" not in text
+            if "from rewardkit import criterion" not in text and "import rewardkit" not in text:
+                status = "fail"
+                notes.append("checks.py does not import rewardkit")
+            if "@criterion" not in text and "rk." not in text:
+                status = "fail"
+                notes.append("checks.py has no Reward Kit criteria")
             if (
                 not outputs
                 and "assert_no_files_matching(Path(\"/app/outputs\")" not in text
