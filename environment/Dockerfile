@@ -1,10 +1,11 @@
+FROM ghcr.io/astral-sh/uv:latest AS uv
 FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git wget ca-certificates gpg \
-    libfftw3-dev python3.11 python3-pip \
+    libfftw3-dev python3.11 python3-dev python3-pip \
     && wget -qO- https://apt.kitware.com/keys/kitware-archive-latest.asc \
     | gpg --dearmor - > /usr/share/keyrings/kitware-archive-keyring.gpg \
     && echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' \
@@ -34,6 +35,8 @@ RUN pip3 install --no-cache-dir \
     parmed \
     pyyaml==6.0.2 \
     rdkit
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 RUN mkdir -p /app && chmod 777 /app
 WORKDIR /app
