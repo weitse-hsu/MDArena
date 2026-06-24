@@ -24,6 +24,7 @@ RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2026.2.tar.gz \
 ENV PATH=/opt/gromacs/bin:$PATH
 
 RUN pip3 install --no-cache-dir \
+    uv \
     acpype \
     openmm==8.5.1 \
     MDAnalysis==2.9.0 \

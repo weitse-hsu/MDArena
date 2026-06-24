@@ -1,0 +1,1 @@
+Analysed protein-ligand hydrogen bonds in the supplied trajectory using a donor-acceptor distance cutoff of 0.35 nm and a donor-hydrogen-acceptor angle cutoff of 150 degrees. Wrote 27 hydrogen-bond observations covering 4 unique donor-acceptor pairs to ./outputs/hydrogen_bonds.csv.
