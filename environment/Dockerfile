@@ -1,9 +1,14 @@
+# syntax=docker/dockerfile:1.7
 FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV MAMBA_ROOT_PREFIX=/opt/conda
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git wget ca-certificates gpg \
+    bzip2 \
+    libgl1 libegl1 libx11-6 libxcb1 libxext6 libxrender1 libsm6 \
+    libxkbcommon-x11-0 libdbus-1-3 \
     libfftw3-dev python3.11 python3-pip \
     && wget -qO- https://apt.kitware.com/keys/kitware-archive-latest.asc \
     | gpg --dearmor - > /usr/share/keyrings/kitware-archive-keyring.gpg \
@@ -23,9 +28,26 @@ RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2026.2.tar.gz \
 
 ENV PATH=/opt/gromacs/bin:$PATH
 
+RUN wget -qO- https://micro.mamba.pm/api/micromamba/linux-64/latest \
+    | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
+    && micromamba create -y -p /opt/pymol -c schrodinger -c conda-forge pymol-bundle=3.1.6.1 catch2=3.13.0 \
+    && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
+    && micromamba clean -a -y
+
+# Build with: DOCKER_BUILDKIT=1 docker build --secret id=pymol_license,src=$HOME/Downloads/pymol-edu-license.lic -f environment/Dockerfile .
+RUN --mount=type=secret,id=pymol_license,target=/tmp/pymol-edu-license.lic,required=true \
+    mkdir -p /opt/pymol/licenses \
+    && install -m 0444 /tmp/pymol-edu-license.lic /opt/pymol/licenses/pymol-edu-license.lic
+
+ENV PYMOL_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
+    SCHRODINGER_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
+    SCHROD_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
+    LM_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic
+
 RUN pip3 install --no-cache-dir \
     uv \
     acpype \
+    alchemlyb \
     openmm==8.5.1 \
     MDAnalysis==2.9.0 \
     numpy \
