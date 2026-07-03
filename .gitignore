@@ -88,6 +88,6 @@ docs/_build/
 tasks/*/tmp*
 tasks/*/*pca_plumed_trial*
 tasks/*tmp*
-jobs/
+/jobs/
 # Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
 tasks/22_traj_ana_pept2_pca_cv_suitability/environment/inputs/trajectory.xtc
