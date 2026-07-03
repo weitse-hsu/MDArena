@@ -17,6 +17,9 @@ task_id = "2_conc_diff_sys_traj"
 [verifier]
 timeout_sec = 900.0
 
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+
 [agent]
 timeout_sec = 900.0
 
