@@ -105,7 +105,11 @@ def radial_profile(system_gro):
 
 def plot_average_profiles(profiles):
     fig, axes = plt.subplots(3, 1, figsize=(9, 10), sharex=True)
-    labels = [("all", "All non-water heavy atoms"), ("protein", "Protein heavy atoms"), ("popc", "POPC/POP heavy atoms")]
+    labels = [
+        ("all", "All non-water heavy atoms"),
+        ("protein", "Protein heavy atoms"),
+        ("popc", "POPC/POP heavy atoms"),
+    ]
     colors = {"snug": "#2563eb", "not_snug": "#dc2626"}
     for ax, (key, title) in zip(axes, labels):
         for name, profile in profiles.items():
@@ -143,7 +147,13 @@ def plot_heatmaps(profiles):
                 vmax=vmax,
                 cmap="viridis",
             )
-            ax.plot(profile["protein_edges"], profile["z_centers"], color="white", linewidth=1.5, label="95% protein radius")
+            ax.plot(
+                profile["protein_edges"],
+                profile["z_centers"],
+                color="white",
+                linewidth=1.5,
+                label="95% protein radius",
+            )
             ax.set_title(f"{name}: {title}")
             ax.set_xlabel("Radial distance from protein axis (A)")
             ax.set_ylabel("z center (A)")
