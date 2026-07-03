@@ -1,0 +1,11 @@
+ligand_residue,protein_residue,interaction_type,occupancy
+HIT325,ILE222,Hydrophobic,84.62
+HIT325,ILE230,Hydrophobic,84.62
+HIT325,HIS266,PiStacking,80.77
+HIT325,HIS266,VdWContact,73.08
+HIT325,GLN58,VdWContact,69.23
+HIT325,ASP224,VdWContact,69.23
+HIT325,GLU38,VdWContact,61.54
+HIT325,ASP224,HBDonor,57.69
+HIT325,ILE230,VdWContact,46.15
+HIT325,LEU232,VdWContact,38.46
