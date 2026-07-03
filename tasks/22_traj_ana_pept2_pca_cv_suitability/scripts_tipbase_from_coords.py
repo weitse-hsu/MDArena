@@ -6,7 +6,10 @@ import re
 
 import numpy as np
 
-PLUMED = Path('/biggin/b227/linc5735/Documents/PepT2/Simons_umbrella_windows/execute_run_umbrella0/analysis/distance/plumed_TIP_BASE_CV.dat')
+PLUMED = Path(
+    "/biggin/b227/linc5735/Documents/PepT2/Simons_umbrella_windows/"
+    "execute_run_umbrella0/analysis/distance/plumed_TIP_BASE_CV.dat"
+)
 ROOT = Path('tmp')
 
 

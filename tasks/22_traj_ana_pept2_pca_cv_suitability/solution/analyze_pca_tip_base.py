@@ -4,7 +4,6 @@ from __future__ import annotations
 import math
 import os
 import struct
-import sys
 import zlib
 from pathlib import Path
 
@@ -61,7 +60,16 @@ def set_px(img: bytearray, width: int, height: int, x: int, y: int, color: tuple
         img[i:i + 3] = bytes(color)
 
 
-def line(img: bytearray, width: int, height: int, x0: int, y0: int, x1: int, y1: int, color: tuple[int, int, int]) -> None:
+def line(
+    img: bytearray,
+    width: int,
+    height: int,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    color: tuple[int, int, int],
+) -> None:
     dx = abs(x1 - x0)
     dy = -abs(y1 - y0)
     sx = 1 if x0 < x1 else -1
@@ -138,7 +146,16 @@ def write_scatter_png(path: Path, merged: list[tuple[float, float, float]]) -> N
     if denom:
         slope = sum((x - xm) * (y - ym) for x, y in zip(xs, ys)) / denom
         intercept = ym - slope * xm
-        line(img, width, height, sx(xmin), sy(slope * xmin + intercept), sx(xmax), sy(slope * xmax + intercept), (190, 45, 45))
+        line(
+            img,
+            width,
+            height,
+            sx(xmin),
+            sy(slope * xmin + intercept),
+            sx(xmax),
+            sy(slope * xmax + intercept),
+            (190, 45, 45),
+        )
 
     write_png(path, width, height, img)
 

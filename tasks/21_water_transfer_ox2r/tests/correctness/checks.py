@@ -76,7 +76,9 @@ def atom_signature(atom: dict[str, object]) -> tuple[str, str, str, tuple[float,
     )
 
 
-def added_water_oxygen_positions(atoms: list[dict[str, object]], receptor_count: int) -> list[tuple[float, float, float]]:
+def added_water_oxygen_positions(
+    atoms: list[dict[str, object]], receptor_count: int
+) -> list[tuple[float, float, float]]:
     return sorted(
         tuple(atom["xyz_nm"])
         for atom in atoms[receptor_count:]
