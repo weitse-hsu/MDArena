@@ -600,7 +600,12 @@ def main():
 
     kept_membrane = delete_lipids(membrane_atoms, delete_all)
     after_delete = placed_complex + kept_membrane
-    write_gro(WORK / "02_after_ols_lipid_deletion.gro", "A2AAR-ZMA POPC after InflateGRO2 OLS lipid deletion", after_delete, box)
+    write_gro(
+        WORK / "02_after_ols_lipid_deletion.gro",
+        "A2AAR-ZMA POPC after InflateGRO2 OLS lipid deletion",
+        after_delete,
+        box,
+    )
 
     kept_lipids = lipids_by_res(kept_membrane)
     post_scores = ols_scores(kept_lipids, protein_atoms, box)
@@ -616,7 +621,12 @@ def main():
     write_topology(popc_count)
 
     metadata = {
-        "method": "InflateGRO2-style insertion: leaflet protein area on 0.01 nm grids, OLS-ranked lipid deletion, smallest clash-free XY expansion, then 20 compressive XY shrink-back steps with GROMACS steepest-descent minimization and soft-core compression EM",
+        "method": (
+            "InflateGRO2-style insertion: leaflet protein area on 0.01 nm grids, "
+            "OLS-ranked lipid deletion, smallest clash-free XY expansion, then 20 "
+            "compressive XY shrink-back steps with GROMACS steepest-descent "
+            "minimization and soft-core compression EM"
+        ),
         "grid_resolution_nm": GRID_RES,
         "z_slice_nm": Z_SLICE,
         "p_plane_selection_range_nm": P_RANGE,

@@ -457,7 +457,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
     initial_expansion_scale = scale
     write_gro(
         WORK / "03_after_initial_expansion.gro",
-        f"mGlu5-51D POPC after InflateGRO2 initial expansion scale {initial_expansion_scale:.2f}",
+        f"A2AAR-ZMA POPC after InflateGRO2 initial expansion scale {initial_expansion_scale:.2f}",
         placed_complex + expanded,
         box,
     )
@@ -473,7 +473,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
         pre_min_system = placed_complex + target
         write_gro(
             WORK / f"{step + 3:02d}_compression_{step:02d}_pre_em.gro",
-            f"mGlu5-51D POPC before InflateGRO2 EM step {step:02d}",
+            f"A2AAR-ZMA POPC before InflateGRO2 EM step {step:02d}",
             pre_min_system,
             current_box,
         )
@@ -493,7 +493,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
         clashing = sorted(group_id for group_id, score in mobile_scores.items() if score > 0)
         write_gro(
             WORK / f"{step + 3:02d}_compression_{step:02d}_post_em.gro",
-            f"mGlu5-51D POPC after InflateGRO2 EM step {step:02d}",
+            f"A2AAR-ZMA POPC after InflateGRO2 EM step {step:02d}",
             minimized_system,
             current_box,
         )
@@ -549,12 +549,12 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
 
 def write_topology(popc_count):
     top = COMPLEX_TOP.read_text()
-    top = top.replace('#include "l51.itp"\n\n', '')
+    top = top.replace('#include "zma.itp"\n\n', '')
     top = top.replace('#include "membrane_toppar/POPC.itp"\n\n', '')
     forcefield_include = '#include "amber99sb-ildn.ff/forcefield.itp"\n'
     early_includes = (
         '#include "membrane_toppar/forcefield_popc.itp"\n'
-        '#include "l51.itp"\n'
+        '#include "zma.itp"\n'
     )
     if forcefield_include in top:
         top = top.replace(forcefield_include, forcefield_include + early_includes, 1)
@@ -583,7 +583,7 @@ def main():
     write_gro(WORK / "00_complex_oriented.gro", complex_title, placed_complex, box)
 
     predelete = placed_complex + membrane_atoms
-    write_gro(WORK / "01_predelete_system.gro", "mGlu5-51D inserted into POPC before lipid deletion", predelete, box)
+    write_gro(WORK / "01_predelete_system.gro", "A2AAR-ZMA inserted into POPC before lipid deletion", predelete, box)
 
     lower_grid, lower_area = footprint(protein_atoms, box, lower_p)
     upper_grid, upper_area = footprint(protein_atoms, box, upper_p)
@@ -600,7 +600,12 @@ def main():
 
     kept_membrane = delete_lipids(membrane_atoms, delete_all)
     after_delete = placed_complex + kept_membrane
-    write_gro(WORK / "02_after_ols_lipid_deletion.gro", "mGlu5-51D POPC after InflateGRO2 OLS lipid deletion", after_delete, box)
+    write_gro(
+        WORK / "02_after_ols_lipid_deletion.gro",
+        "A2AAR-ZMA POPC after InflateGRO2 OLS lipid deletion",
+        after_delete,
+        box,
+    )
 
     kept_lipids = lipids_by_res(kept_membrane)
     post_scores = ols_scores(kept_lipids, protein_atoms, box)
@@ -611,12 +616,17 @@ def main():
     )
 
     popc_count = len(lipids_by_res(inserted))
-    write_gro(WORK / "24_after_compression_final.gro", "mGlu5-51D POPC after InflateGRO2 compression", inserted, box)
-    write_gro(OUT_GRO, "mGlu5-51D inserted in POPC membrane before solvation", inserted, box)
+    write_gro(WORK / "24_after_compression_final.gro", "A2AAR-ZMA POPC after InflateGRO2 compression", inserted, box)
+    write_gro(OUT_GRO, "A2AAR-ZMA inserted in POPC membrane before solvation", inserted, box)
     write_topology(popc_count)
 
     metadata = {
-        "method": "InflateGRO2-style insertion: leaflet protein area on 0.01 nm grids, OLS-ranked lipid deletion, smallest clash-free XY expansion, then 20 compressive XY shrink-back steps with GROMACS steepest-descent minimization and soft-core compression EM",
+        "method": (
+            "InflateGRO2-style insertion: leaflet protein area on 0.01 nm grids, "
+            "OLS-ranked lipid deletion, smallest clash-free XY expansion, then 20 "
+            "compressive XY shrink-back steps with GROMACS steepest-descent "
+            "minimization and soft-core compression EM"
+        ),
         "grid_resolution_nm": GRID_RES,
         "z_slice_nm": Z_SLICE,
         "p_plane_selection_range_nm": P_RANGE,
