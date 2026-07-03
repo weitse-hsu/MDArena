@@ -17,6 +17,10 @@ htmlcov/
 coverage.xml
 nosetests.xml
 *.cover
+/output/container_build_attempt.md
+/output/validation_results.csv
+/output/validation_summary.md
+
 
 # Python packaging and build output
 /build/
@@ -76,8 +80,14 @@ docs/_build/
 /tmp-*.zip
 /tmp*.zip
 
-# Known local runtime output from bundled benchmark data
-benchmark/data/**/md.log
 
-# Keep benchmark data visible by default: cases may legitimately include files
-# such as .csv, .tsv, .fasta, .m8, .log, .xvg, .gro, .top, .tpr, .xtc, and .ndx.
+# Agentic loops
+.loops
+
+# Temporary shit
+tasks/*/tmp*
+tasks/*/*pca_plumed_trial*
+tasks/*tmp*
+/jobs/
+# Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
+tasks/22_traj_ana_pept2_pca_cv_suitability/environment/inputs/trajectory.xtc
