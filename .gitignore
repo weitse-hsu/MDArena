@@ -83,3 +83,11 @@ docs/_build/
 
 # Agentic loops
 .loops
+
+# Temporary shit
+tasks/*/tmp*
+tasks/*/*pca_plumed_trial*
+tasks/*tmp*
+jobs/
+# Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
+tasks/22_traj_ana_pept2_pca_cv_suitability/environment/inputs/trajectory.xtc
