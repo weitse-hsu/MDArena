@@ -21,3 +21,4 @@ Briefly describe what this PR adds or changes.
 - [ ] Required agent outputs are declared in `task.toml` and requested in `instruction.md`.
 - [ ] Large trajectory/run-input files are minimized where possible and tracked with Git LFS.
 - [ ] My code passes linting checks (`ruff check .`).
+- [ ] My task(s) pass `python scripts/validate_tasks.py`.
