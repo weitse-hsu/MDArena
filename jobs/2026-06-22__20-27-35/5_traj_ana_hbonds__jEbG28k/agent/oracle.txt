@@ -1,1 +1,0 @@
-/solution/solve.sh: line 1: python: command not found
