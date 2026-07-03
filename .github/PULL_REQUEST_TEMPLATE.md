@@ -17,6 +17,6 @@ Briefly describe what this PR adds or changes.
 - [ ] I have read the [contributing guidelines](../CONTRIBUTING.md).
 - [ ] New or changed tasks live under `tasks/<task_id>/`.
 - [ ] The task has `task.toml`, `instruction.md`, `environment/Dockerfile`, and `tests/test.sh`.
-- [ ] The verifier writes `/logs/verifier/reward.txt`.
+- [ ] The verifier writes `/logs/verifier/reward.json`.
 - [ ] Required agent outputs are declared in `task.toml` and requested in `instruction.md`.
 - [ ] Large trajectory/run-input files are minimized where possible and tracked with Git LFS.
