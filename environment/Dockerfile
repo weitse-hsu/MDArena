@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bzip2 \
     libgl1 libegl1 libx11-6 libxcb1 libxext6 libxrender1 libsm6 \
     libxkbcommon-x11-0 libdbus-1-3 \
-    libfftw3-dev python3.11 python3-pip \
+    libfftw3-dev liblapack3 libarpack2 libhdf4-0 libcurl4 python3-pip \
     && wget -qO- https://apt.kitware.com/keys/kitware-archive-latest.asc \
     | gpg --dearmor - > /usr/share/keyrings/kitware-archive-keyring.gpg \
     && echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' \
@@ -49,6 +49,7 @@ RUN pip3 install --no-cache-dir \
     acpype \
     alchemlyb \
     openmm==8.5.1 \
+    pdbfixer==1.12.0 \
     MDAnalysis==2.9.0 \
     numpy \
     scipy \
@@ -57,6 +58,15 @@ RUN pip3 install --no-cache-dir \
     parmed \
     pyyaml==6.0.2 \
     rdkit
+
+RUN ACPYPE_LIB="$(python3 -c 'import os, acpype; print(os.path.join(os.path.dirname(acpype.__file__), "amber_linux", "lib"))')" \
+    && cd "$ACPYPE_LIB" \
+    && ln -sf libhdf5.so.310.2.0 libhdf5.so.310 \
+    && ln -sf libhdf5_hl.so.310.0.2 libhdf5_hl.so.310 \
+    && ln -sf libzip.so.5.5 libzip.so.5 \
+    && ln -sf libsz.so.2.0.1 libsz.so.2 \
+    && echo "$ACPYPE_LIB" > /etc/ld.so.conf.d/acpype.conf \
+    && ldconfig
 
 RUN mkdir -p /app && chmod 777 /app
 WORKDIR /app
