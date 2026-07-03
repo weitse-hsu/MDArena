@@ -6,17 +6,18 @@ Briefly describe what this PR adds or changes.
 
 - [ ] Bug fix
 - [ ] New feature
-- [ ] New benchmark case
-- [ ] Improvement to an existing case
-- [ ] Validation or checking script
+- [ ] New Harbor-style benchmark task
+- [ ] Improvement to an existing task
+- [ ] Verifier or test update
 - [ ] Documentation update
-- [ ] Unit test and CI update
 - [ ] Other
 
 ## Checklist
 
 - [ ] I have read the [contributing guidelines](../CONTRIBUTING.md).
-- [ ] Any large files are minimized where possible
-- [ ] All large files (> 1 MB) are tracked with Git LFS
-- [ ] My code passes the case validation and linting checks.
-- [ ] I have updated the documentation in the `docs` directory if my changes affect the project's functionality or usage.
+- [ ] New or changed tasks live under `tasks/<task_id>/`.
+- [ ] The task has `task.toml`, `instruction.md`, `environment/Dockerfile`, and `tests/test.sh`.
+- [ ] The verifier writes `/logs/verifier/reward.json`.
+- [ ] Required agent outputs are declared in `task.toml` and requested in `instruction.md`.
+- [ ] Large trajectory/run-input files are minimized where possible and tracked with Git LFS.
+- [ ] My code passes linting checks (`ruff check .`).
