@@ -4,3 +4,4 @@ natsort
 pytest>=7.0
 pytest-cov
 ruff
+tomli; python_version < "3.11"
