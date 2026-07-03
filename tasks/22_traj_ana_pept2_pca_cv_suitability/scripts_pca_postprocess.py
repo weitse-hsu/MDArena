@@ -106,7 +106,8 @@ def write_svg(
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
-        f'<text x="{width/2:.0f}" y="24" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700">{title}</text>',
+        f'<text x="{width/2:.0f}" y="24" text-anchor="middle" font-family="Arial" '
+        f'font-size="18" font-weight="700">{title}</text>',
     ]
     plot_w = width - margin_left - margin_right
     for idx, (label, x, y, xlabel, ylabel) in enumerate(panels):
@@ -122,16 +123,25 @@ def write_svg(
         color = colors[idx % len(colors)]
         parts.extend(
             [
-                f'<text x="{margin_left}" y="{y0 - 12}" font-family="Arial" font-size="15" font-weight="700">{label}</text>',
-                f'<line x1="{margin_left}" y1="{y0 + panel_height}" x2="{margin_left + plot_w}" y2="{y0 + panel_height}" stroke="#222"/>',
-                f'<line x1="{margin_left}" y1="{y0}" x2="{margin_left}" y2="{y0 + panel_height}" stroke="#222"/>',
+                f'<text x="{margin_left}" y="{y0 - 12}" font-family="Arial" '
+                f'font-size="15" font-weight="700">{label}</text>',
+                f'<line x1="{margin_left}" y1="{y0 + panel_height}" '
+                f'x2="{margin_left + plot_w}" y2="{y0 + panel_height}" stroke="#222"/>',
+                f'<line x1="{margin_left}" y1="{y0}" x2="{margin_left}" '
+                f'y2="{y0 + panel_height}" stroke="#222"/>',
                 f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="1.6"/>',
-                f'<text x="{margin_left + plot_w / 2:.0f}" y="{y0 + panel_height + 38}" text-anchor="middle" font-family="Arial" font-size="13">{xlabel}</text>',
-                f'<text transform="translate(22,{y0 + panel_height / 2:.0f}) rotate(-90)" text-anchor="middle" font-family="Arial" font-size="13">{ylabel}</text>',
-                f'<text x="{margin_left}" y="{y0 + panel_height + 18}" font-family="Arial" font-size="11">{x_min:.3g}</text>',
-                f'<text x="{margin_left + plot_w}" y="{y0 + panel_height + 18}" text-anchor="end" font-family="Arial" font-size="11">{x_max:.3g}</text>',
-                f'<text x="{margin_left - 8}" y="{y0 + panel_height}" text-anchor="end" font-family="Arial" font-size="11">{y_min:.3g}</text>',
-                f'<text x="{margin_left - 8}" y="{y0 + 5}" text-anchor="end" font-family="Arial" font-size="11">{y_max:.3g}</text>',
+                f'<text x="{margin_left + plot_w / 2:.0f}" y="{y0 + panel_height + 38}" '
+                f'text-anchor="middle" font-family="Arial" font-size="13">{xlabel}</text>',
+                f'<text transform="translate(22,{y0 + panel_height / 2:.0f}) rotate(-90)" '
+                f'text-anchor="middle" font-family="Arial" font-size="13">{ylabel}</text>',
+                f'<text x="{margin_left}" y="{y0 + panel_height + 18}" '
+                f'font-family="Arial" font-size="11">{x_min:.3g}</text>',
+                f'<text x="{margin_left + plot_w}" y="{y0 + panel_height + 18}" '
+                f'text-anchor="end" font-family="Arial" font-size="11">{x_max:.3g}</text>',
+                f'<text x="{margin_left - 8}" y="{y0 + panel_height}" '
+                f'text-anchor="end" font-family="Arial" font-size="11">{y_min:.3g}</text>',
+                f'<text x="{margin_left - 8}" y="{y0 + 5}" '
+                f'text-anchor="end" font-family="Arial" font-size="11">{y_max:.3g}</text>',
             ]
         )
     parts.append("</svg>\n")
@@ -155,8 +165,22 @@ def write_analysis_outputs() -> None:
     corr = pearson(merged[:, 1], merged[:, 2])
     pc_hx, pc_hy = histogram(merged[:, 1])
     tb_hx, tb_hy = histogram(merged[:, 2])
-    np.savetxt(ROOT / "pc1_distribution.tsv", np.column_stack([pc_hx, pc_hy]), fmt="%.8f", delimiter="\t", header="pc1\tdensity", comments="")
-    np.savetxt(ROOT / "tip_base_distribution.tsv", np.column_stack([tb_hx, tb_hy]), fmt="%.8f", delimiter="\t", header="tip_base_distance\tdensity", comments="")
+    np.savetxt(
+        ROOT / "pc1_distribution.tsv",
+        np.column_stack([pc_hx, pc_hy]),
+        fmt="%.8f",
+        delimiter="\t",
+        header="pc1\tdensity",
+        comments="",
+    )
+    np.savetxt(
+        ROOT / "tip_base_distribution.tsv",
+        np.column_stack([tb_hx, tb_hy]),
+        fmt="%.8f",
+        delimiter="\t",
+        header="tip_base_distance\tdensity",
+        comments="",
+    )
     (ROOT / "correlation_summary.txt").write_text(
         f"frames\t{merged.shape[0]}\n"
         f"pearson_pc1_tip_base\t{corr:.8f}\n"

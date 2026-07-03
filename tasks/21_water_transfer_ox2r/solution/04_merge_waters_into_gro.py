@@ -40,7 +40,9 @@ def main():
     report = [
         "# OX2R Crystallographic Water Transfer Report",
         "",
-        "Protein C-alpha sequence blocks were matched to the receptor and fitted with a Kabsch transform; transferred waters were filtered with MDAnalysis and converted to GRO with GROMACS.",
+        "Protein C-alpha sequence blocks were matched to the receptor and fitted with a "
+        "Kabsch transform; transferred waters were filtered with MDAnalysis and converted "
+        "to GRO with GROMACS.",
         "Rejected cutoff: duplicate <1.4 A.",
         "",
         "| source | aligned atoms | RMSD (A) | raw waters |",

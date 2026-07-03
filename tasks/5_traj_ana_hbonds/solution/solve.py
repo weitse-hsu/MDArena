@@ -2,7 +2,6 @@
 
 import os
 import csv
-import numpy as np
 import MDAnalysis as mda
 from MDAnalysis.analysis.hydrogenbonds.hbond_analysis import HydrogenBondAnalysis
 
