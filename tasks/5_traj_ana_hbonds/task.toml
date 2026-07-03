@@ -17,6 +17,9 @@ task_id = "5_traj_ana_hbonds"
 [verifier]
 timeout_sec = 900.0
 
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+
 [agent]
 timeout_sec = 900.0
 
