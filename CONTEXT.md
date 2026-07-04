@@ -53,6 +53,12 @@ framework used:
 
 Do not add new work back into that layout unless the branch direction changes.
 
+A new, lightweight structural validator now exists at `scripts/validate_tasks.py`
+(with unit tests in `tests/test_validate_tasks.py`, run in CI via the
+`validate-tasks` workflow). It only checks that a task's files/`task.toml`/
+cross-references are well-formed — it is not a reintroduction of the removed
+`ques.yaml`/`eval.yaml` grading framework, and does not run or grade an agent.
+
 ## Current Branch Intent
 
 Keep the repository focused on containerized Harbor-compatible tasks:
@@ -75,6 +81,9 @@ Keep the repository focused on containerized Harbor-compatible tasks:
 - Avoid reintroducing a central Python checker framework. If a task needs custom
   code because no Reward Kit built-in is equivalent, keep it task-local under
   `tests/helpers/` or directly in `tests/checks.py`.
-- If the user asks for validation, prefer inspecting or running Harbor-style
-  task verifiers rather than the removed `eval.yaml` runner.
+- If the user asks to validate a task's *structure* (files, `task.toml`,
+  cross-references), run `python scripts/validate_tasks.py`. If they ask
+  whether a task's *verifier/grading logic* is correct, inspect or run the
+  Harbor-style task verifiers under `tests/` instead — neither is the removed
+  `eval.yaml` runner.
 

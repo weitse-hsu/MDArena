@@ -86,12 +86,22 @@ TASKNAME/
 ├── instruction.md         # Task instructions
 ├── task.toml              # Configuration and metadata
 ├── environment/
-│   └── Dockerfile         # Container definition
-├── solution/
-│   └── solve.sh           # Solution script
+│   ├── Dockerfile         # Container definition
+│   └── inputs/            # Files copied into /app/inputs/
+├── solution/               # Optional reference solution
+│   └── solve.sh
 └── tests/
-    │── test_outputs.py    # Pytest unit tests
-    └── test.sh            # Test verification script
+    ├── test.sh             # Verifier entry point, invokes Reward Kit
+    ├── correctness/
+    │   ├── checks.py       # Reward Kit criteria (deterministic)
+    │   ├── helpers/        # Optional task-local check utilities
+    │   └── expected_outputs/  # Optional reference files for checks.py
+    └── process/
+        └── judge.toml      # LLM-as-judge rubric (non-deterministic)
+
+This is the layout every current task in `tasks/` actually follows — `harbor
+task init` may scaffold something simpler (e.g. a single `tests/test_outputs.py`),
+so adapt its output to match this structure rather than using it as-is.
 
 #### Step 2: Write the task instructions
 
@@ -119,7 +129,10 @@ Take the command you verified in the previous step and create the solution scrip
 Update the solution/solve.sh file
 
 #### Step 6: Create the test script
-The test script verifies whether the agent successfully completed the task. It must produce a reward file in /logs/verifier/. This tutorial uses pytest for simplicity, but for multi-criterion verifiers, weighted scoring, or LLM-as-a-judge rubrics, consider using Reward Kit instead.
+The test script verifies whether the agent successfully completed the task. Every
+task in this repo uses Reward Kit (not raw pytest) so that correctness checks
+(`tests/correctness/checks.py`) and LLM-as-judge rubrics (`tests/process/judge.toml`)
+share the same verifier plumbing — see "How to write tests" below.
 
 Update the tests/test.sh file:
 
@@ -137,7 +150,7 @@ If the Oracle agent fails, check:
 
 The solution script has execute permissions
 The Dockerfile installs all required dependencies
-The test script correctly writes to /logs/verifier/reward.txt
+The test script correctly writes to /logs/verifier/reward.json and /logs/verifier/reward-details.json
 The paths in your tests match the paths in your solution
 
 #### Step 8 (Optional): Test with a real agent
@@ -162,4 +175,24 @@ Congratulations! You've created your first Harbor task. Your task is now ready t
 
 ## How to write tests
 
-Each task should have two folders: One with checks for correctness these are deterministic and one with LLM as judge rubrics that test the process these are LLM powered and are non deterministic. 
+Each task has two `tests/` subfolders, matching the two ways an output can be judged:
+
+- `tests/correctness/` - deterministic checks. `checks.py` uses Reward Kit
+  built-ins (`rk.file_exists`, `rk.file_contains_regex`, `rk.command_succeeds`,
+  etc.) or a custom `@criterion` function when no built-in fits. Put reference
+  files it needs under `expected_outputs/`, and task-local helper code under
+  `helpers/`.
+- `tests/process/` - LLM-as-judge rubric. `judge.toml` lists the judge model,
+  the files it should inspect, and a set of `[[criterion]]` entries (`binary`
+  or `likert`) with a description and weight. Use this for things that can't
+  be checked deterministically, e.g. whether the agent's stated reasoning is
+  scientifically sound.
+
+`tests/test.sh` invokes Reward Kit against both, which writes the combined
+result to `/logs/verifier/reward.json` and `/logs/verifier/reward-details.json`.
+
+Before opening a PR, also run `python scripts/validate_tasks.py` — it checks
+that a task's files, `task.toml`, and cross-references between
+`instruction.md`/`judge.toml`/`checks.py` are structurally consistent (it does
+not run the verifier or grade anything). See [CONTRIBUTING.md](CONTRIBUTING.md)
+for details. 
