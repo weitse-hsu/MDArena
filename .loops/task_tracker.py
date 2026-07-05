@@ -860,6 +860,42 @@ def restore_duplicate(source_batch: str, source_row: str) -> int:
     return 0
 
 
+def session_metadata_path(task_id: str, stage: str) -> Path:
+    return PROTO_DIR / task_id / f".codex_{stage}.json"
+
+
+def resume_codex(task_id: str, stage: str) -> int:
+    if stage not in STAGES:
+        raise SystemExit(f"stage must be one of: {', '.join(STAGES)}")
+    rows = load_tracker()
+    row = next((row for row in rows if row["task_id"] == task_id), None)
+    if row is None:
+        raise SystemExit(f"task not tracked: {task_id}")
+    if row[stage] != "wait":
+        label = STATUS_LABELS.get(row[stage], row[stage])
+        raise SystemExit(
+            f"{task_id}: {stage} is {label}; only waiting tasks can be resumed"
+        )
+
+    metadata_path = session_metadata_path(task_id, stage)
+    if not metadata_path.exists():
+        raise SystemExit(f"missing Codex session metadata: {rel(metadata_path)}")
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"failed to parse {rel(metadata_path)}: {exc}") from exc
+    thread_id = metadata.get("thread_id")
+    if not isinstance(thread_id, str) or not thread_id:
+        raise SystemExit(f"missing thread_id in {rel(metadata_path)}")
+
+    print(
+        f"Opening Codex session {thread_id} for {task_id} {stage}...",
+        file=sys.stderr,
+    )
+    os.execvp(CODEX, [CODEX, "resume", thread_id])
+    return 0
+
+
 def self_check() -> None:
     assert slugify("Slug: `Trajectory H-bonds!`") == "trajectory_h_bonds"
     assert repo_number("12_traj_ana_hbonds") == 12
@@ -927,7 +963,15 @@ def self_check() -> None:
 
 
 def usage() -> str:
-    return "usage: task_tracker.py import-batches | claim <gathering|preparation|trimming> | reset <task_id> <gathering|preparation|trimming> | delete <task_id> | delete-source <Batch3|Batch3.csv> | restore-duplicate <Batch3|Batch3.csv> <source_row> | refresh | list [--watch [seconds]] | --self-check"
+    return (
+        "usage: task_tracker.py import-batches | "
+        "claim <gathering|preparation|trimming> | "
+        "reset <task_id> <gathering|preparation|trimming> | "
+        "delete <task_id> | delete-source <Batch3|Batch3.csv> | "
+        "restore-duplicate <Batch3|Batch3.csv> <source_row> | "
+        "resume-codex <gathering|preparation|trimming> <task_id> | "
+        "refresh | list [--watch [seconds]] | --self-check"
+    )
 
 
 def main(argv: list[str]) -> None:
@@ -948,6 +992,8 @@ def main(argv: list[str]) -> None:
         raise SystemExit(reset_task(argv[1], argv[2]))
     if len(argv) == 3 and argv[0] == "restore-duplicate":
         raise SystemExit(restore_duplicate(argv[1], argv[2]))
+    if len(argv) == 3 and argv[0] == "resume-codex":
+        raise SystemExit(resume_codex(argv[2], argv[1]))
     if argv == ["refresh"]:
         refresh()
         return
