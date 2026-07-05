@@ -56,8 +56,57 @@ def claim_gathering() -> dict | None:
     return claim or None
 
 
+def session_metadata_path(proto_dir: Path, stage: str) -> Path:
+    return proto_dir / f".codex_{stage}.json"
+
+
+def thread_id_from_jsonl(line: str) -> str | None:
+    try:
+        event = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    if event.get("type") != "thread.started":
+        return None
+    thread_id = event.get("thread_id")
+    return thread_id if isinstance(thread_id, str) and thread_id else None
+
+
+def write_session_metadata(
+    proto_dir: Path, stage: str, task_id: str, output_file: Path, thread_id: str
+) -> None:
+    timestamp = now_iso()
+    session_metadata_path(proto_dir, stage).write_text(
+        json.dumps(
+            {
+                "task_id": task_id,
+                "stage": stage,
+                "thread_id": thread_id,
+                "output_file": output_file.relative_to(ROOT).as_posix(),
+                "created_at": timestamp,
+                "updated_at": timestamp,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def log_resume_command(task_id: str, stage: str, report: Path) -> None:
+    if report_status(report) == "wait":
+        log(
+            f"{task_id}: resume Codex with: "
+            f"python3 .loops/task_tracker.py resume-codex {stage} {task_id}"
+        )
+
+
 def run_codex(
-    prompt: str, output_file: Path, step: str
+    prompt: str,
+    output_file: Path,
+    step: str,
+    task_id: str,
+    stage: str,
+    proto_dir: Path,
 ) -> subprocess.CompletedProcess[str]:
     output_file.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -71,6 +120,7 @@ def run_codex(
         'sandbox_permissions=["disk-full-read-access"]',
         "--color",
         "never",
+        "--json",
         "--output-last-message",
         str(output_file),
         "-",
@@ -83,31 +133,57 @@ def run_codex(
         text=True,
         cwd=ROOT,
     )
-    output: dict[str, str] = {}
+    stdout_lines: list[str] = []
+    stderr_lines: list[str] = []
+    thread_id: dict[str, str | None] = {"value": None}
 
-    def wait_for_codex() -> None:
-        output["stdout"], output["stderr"] = process.communicate(prompt)
+    def read_stdout() -> None:
+        assert process.stdout is not None
+        for line in process.stdout:
+            stdout_lines.append(line)
+            if thread_id["value"] is None and (
+                parsed_thread_id := thread_id_from_jsonl(line)
+            ):
+                thread_id["value"] = parsed_thread_id
+                write_session_metadata(
+                    proto_dir, stage, task_id, output_file, parsed_thread_id
+                )
 
-    thread = threading.Thread(target=wait_for_codex, daemon=True)
-    thread.start()
+    def read_stderr() -> None:
+        assert process.stderr is not None
+        for line in process.stderr:
+            stderr_lines.append(line)
+
+    stdout_thread = threading.Thread(target=read_stdout, daemon=True)
+    stderr_thread = threading.Thread(target=read_stderr, daemon=True)
+    stdout_thread.start()
+    stderr_thread.start()
+    assert process.stdin is not None
+    try:
+        process.stdin.write(prompt)
+        process.stdin.close()
+    except BrokenPipeError:
+        pass
     dots = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
     index = 0
     width = 0
     try:
-        while thread.is_alive():
+        while process.poll() is None:
             line = f"[{now_iso()}] {dots[index % len(dots)]} {step}"
             print(f"\r{line}{' ' * max(0, width - len(line))}", end="", flush=True)
             width = len(line)
             index += 1
-            thread.join(0.2)
+            time.sleep(0.2)
     except KeyboardInterrupt:
         process.terminate()
         raise
+    stdout_thread.join()
+    stderr_thread.join()
     status = "done" if process.returncode == 0 else f"failed ({process.returncode})"
     line = f"[{now_iso()}] {step}: {status}"
     print(f"\r{line}{' ' * max(0, width - len(line))}", flush=True)
     return subprocess.CompletedProcess(
-        cmd, process.returncode, output.get("stdout", ""), output.get("stderr", "")
+        cmd, process.returncode, "".join(stdout_lines), "".join(stderr_lines)
     )
 
 
@@ -241,6 +317,9 @@ def run_gather(claim: dict) -> None:
         gather_prompt(task_id, claim["row"], report, previous_report),
         report,
         f"{task_id}: running codex to gather results",
+        task_id,
+        "gathering",
+        proto_dir,
     )
     if result.returncode != 0:
         previous_section = ""
@@ -260,6 +339,7 @@ def run_gather(claim: dict) -> None:
             f"{previous_section}",
             encoding="utf-8",
         )
+    log_resume_command(task_id, "gathering", report)
 
 
 def self_check() -> None:
