@@ -13,6 +13,7 @@ from gather_loop import (
     SLEEP_SECONDS,
     TRACKER_SCRIPT,
     log,
+    log_resume_command,
     root_path,
     row_json,
     run_codex,
@@ -132,6 +133,9 @@ def run_trim(claim: dict) -> None:
         trim_prompt(task_id, claim["row"], proto_dir),
         report,
         f"{task_id}: running codex to trim prepared inputs",
+        task_id,
+        "trimming",
+        proto_dir,
     )
     if result.returncode != 0:
         report.write_text(
@@ -150,6 +154,7 @@ def run_trim(claim: dict) -> None:
             f"```text\n{result.stderr[-4000:]}\n```\n",
             encoding="utf-8",
         )
+    log_resume_command(task_id, "trimming", report)
 
 
 def self_check() -> None:
