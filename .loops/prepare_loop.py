@@ -13,6 +13,7 @@ from gather_loop import (
     SLEEP_SECONDS,
     TRACKER_SCRIPT,
     log,
+    log_resume_command,
     root_path,
     row_json,
     run_codex,
@@ -179,13 +180,17 @@ Status rules:
 def run_prepare(claim: dict) -> None:
     task_id = claim["task_id"]
     proto_dir = root_path(claim["proto_dir"])
+    report = proto_dir / "preparation.md"
     result = run_codex(
         prepare_prompt(task_id, claim["row"], proto_dir),
-        proto_dir / "preparation.md",
+        report,
         f"{task_id}: running codex to prepare harbor task",
+        task_id,
+        "preparation",
+        proto_dir,
     )
     if result.returncode != 0:
-        (proto_dir / "preparation.md").write_text(
+        report.write_text(
             "status: fail\n\n"
             f"# {task_id}\n\n"
             "## What Was Prepared\n"
@@ -209,6 +214,7 @@ def run_prepare(claim: dict) -> None:
             f"```text\n{result.stderr[-4000:]}\n```\n",
             encoding="utf-8",
         )
+    log_resume_command(task_id, "preparation", report)
 
 
 def self_check() -> None:
