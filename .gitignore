@@ -86,6 +86,8 @@ docs/_build/
 .loops/task_info/batch1
 .loops/task_batches
 .loops/old
+.loops/task_info
+
 # Temporary shit
 tasks/*/tmp*
 tasks/*/*pca_plumed_trial*
