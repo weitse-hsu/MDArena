@@ -30,7 +30,7 @@ FIELDS = [
     "source_row",
     "gathering",
     "preparation",
-    "trimming",
+    "solution",
     "created_at",
     "updated_at",
 ]
@@ -41,10 +41,10 @@ DUPLICATE_FIELDS = [
     "reason",
     "created_at",
 ]
-STAGES = ("gathering", "preparation", "trimming")
+STAGES = ("gathering", "preparation", "solution")
 RESET_STAGE_FILES = {
     "preparation": ("instruction.md", "task.toml", "environment", "preparation.md"),
-    "trimming": ("trimming.md",),
+    "solution": ("solution", "solution.md", ".codex_solution.json"),
 }
 STATUSES = {"", "run", "ok", "wait", "fail", "redo"}
 STATUS_LABELS = {
@@ -473,7 +473,7 @@ def import_batch_row(
             "source_row": source_row,
             "gathering": "",
             "preparation": "",
-            "trimming": "",
+            "solution": "",
             "created_at": timestamp,
             "updated_at": timestamp,
         }
@@ -524,7 +524,7 @@ def import_batches() -> int:
 def allowed_statuses(stage: str) -> set[str]:
     if stage == "gathering":
         return STATUSES
-    if stage in {"preparation", "trimming"}:
+    if stage in {"preparation", "solution"}:
         return STATUSES - {"redo"}
     raise SystemExit(f"unknown stage: {stage}")
 
@@ -534,12 +534,12 @@ def ready(row: dict[str, str], stage: str) -> bool:
         return row["gathering"] == "" or (
             row["gathering"] == "redo"
             and row["preparation"] == ""
-            and row["trimming"] == ""
+            and row["solution"] == ""
         )
     if stage == "preparation":
         return row["gathering"] == "ok" and row["preparation"] == ""
-    if stage == "trimming":
-        return row["preparation"] == "ok" and row["trimming"] == ""
+    if stage == "solution":
+        return row["preparation"] == "ok" and row["solution"] == ""
     raise SystemExit(f"unknown stage: {stage}")
 
 
@@ -627,12 +627,12 @@ def tracker_table() -> str:
             f"{row['source_batch']}:{row['source_row']}",
             status_cell(row["gathering"], color),
             status_cell(row["preparation"], color),
-            status_cell(row["trimming"], color),
+            status_cell(row["solution"], color),
         ]
         for row in rows
     ]
     return format_table(
-        ["Task ID", "Source", "Gathering", "Preparation", "Trimming"], table_rows
+        ["Task ID", "Source", "Gathering", "Preparation", "Solution"], table_rows
     )
 
 
@@ -755,6 +755,111 @@ def delete_source_batch(source_batch: str) -> int:
             [row for row in duplicates if row["source_batch"] != source_batch]
         )
     print(f"Deleted {len(targets)} proto-task(s) from {source_batch}.")
+    return 0
+
+
+PROMOTION_REQUIRED_PATHS = (
+    "instruction.md",
+    "task.toml",
+    "environment/Dockerfile",
+    "solution",
+)
+PROMOTION_EXCLUDED_DIRS = {"tmp", ".cache", "__pycache__"}
+
+
+def promotion_task_id(task_id: str, rows: list[dict[str, str]]) -> str:
+    number = next_task_number(rows)
+    while True:
+        production_task_id = f"{number}_{task_id}"
+        if not (TASKS_DIR / production_task_id).exists():
+            return production_task_id
+        number += 1
+
+
+def promote_ignore(_directory: str, names: list[str]) -> set[str]:
+    return {
+        name
+        for name in names
+        if name in PROMOTION_EXCLUDED_DIRS
+        or (name.startswith(".codex_") and name.endswith(".json"))
+    }
+
+
+def update_promoted_task_toml(task_toml: Path, production_task_id: str) -> None:
+    lines = task_toml.read_text(encoding="utf-8").splitlines(keepends=True)
+    in_metadata = False
+    replaced = False
+    updated = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped == "[metadata]":
+            in_metadata = True
+        elif stripped.startswith("[") and stripped.endswith("]"):
+            in_metadata = False
+
+        if in_metadata and re.match(r"\s*task_id\s*=", line):
+            indent = line[: len(line) - len(line.lstrip())]
+            updated.append(f'{indent}task_id = "{production_task_id}"\n')
+            replaced = True
+        else:
+            updated.append(line)
+
+    if not replaced:
+        raise RuntimeError(f"missing [metadata].task_id in {rel(task_toml)}")
+    task_toml.write_text("".join(updated), encoding="utf-8")
+
+
+def validate_promotable_task(task_id: str, row: dict[str, str], proto_dir: Path) -> None:
+    if row["solution"] != "ok":
+        label = STATUS_LABELS.get(row["solution"], row["solution"])
+        raise SystemExit(f"{task_id}: solution is {label}; only ok tasks can be promoted")
+    if not proto_dir.exists():
+        raise SystemExit(f"missing proto-task folder: {rel(proto_dir)}")
+    for name in PROMOTION_REQUIRED_PATHS:
+        path = proto_dir / name
+        if not path.exists():
+            raise SystemExit(f"cannot promote {task_id}; missing {rel(path)}")
+
+
+def confirm_promote(task_id: str, proto_dir: Path, target_dir: Path) -> bool:
+    print(f"Promote proto-task {task_id!r}?")
+    print(f"- Copy {rel(proto_dir)} to {rel(target_dir)}")
+    print(f"- Update copied task.toml metadata task_id to {target_dir.name!r}")
+    print(f"- Remove row from {rel(TRACKER)}")
+    print(f"- Delete folder {rel(proto_dir)}")
+    answer = input(f"Type {task_id!r} to confirm: ").strip()
+    return confirm_delete_from_answer(task_id, answer)
+
+
+def promote_proto_task(task_id: str) -> int:
+    rows = load_tracker()
+    row = next((row for row in rows if row["task_id"] == task_id), None)
+    if row is None:
+        raise SystemExit(f"task not tracked: {task_id}")
+
+    proto_dir = proto_task_dir(task_id)
+    validate_promotable_task(task_id, row, proto_dir)
+
+    production_task_id = promotion_task_id(task_id, rows)
+    target_dir = TASKS_DIR / production_task_id
+    if target_dir.exists():
+        raise SystemExit(f"target task already exists: {rel(target_dir)}")
+
+    if not confirm_promote(task_id, proto_dir, target_dir):
+        print("Cancelled.")
+        return 0
+
+    try:
+        shutil.copytree(proto_dir, target_dir, ignore=promote_ignore)
+        update_promoted_task_toml(target_dir / "task.toml", production_task_id)
+    except Exception:
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        raise
+
+    save_tracker([row for row in rows if row["task_id"] != task_id])
+    shutil.rmtree(proto_dir)
+    print(f"Promoted {task_id} to {rel(target_dir)}.")
     return 0
 
 
@@ -918,13 +1023,13 @@ def self_check() -> None:
         "new task",
     )
     assert ready({"gathering": "ok", "preparation": ""}, "preparation")
-    assert ready({"preparation": "ok", "trimming": ""}, "trimming")
-    assert ready({"gathering": "redo", "preparation": "", "trimming": ""}, "gathering")
+    assert ready({"preparation": "ok", "solution": ""}, "solution")
+    assert ready({"gathering": "redo", "preparation": "", "solution": ""}, "gathering")
     assert not ready(
-        {"gathering": "redo", "preparation": "ok", "trimming": ""}, "gathering"
+        {"gathering": "redo", "preparation": "ok", "solution": ""}, "gathering"
     )
     assert not ready(
-        {"gathering": "redo", "preparation": "", "trimming": "ok"}, "gathering"
+        {"gathering": "redo", "preparation": "", "solution": "ok"}, "gathering"
     )
     table = format_table(
         ["Task ID", "Source", "Gathering", "Preparation"],
@@ -936,9 +1041,9 @@ def self_check() -> None:
     assert "ok" in table
     assert not confirm_delete_from_answer("task_a", "task_b")
     assert confirm_delete_from_answer("task_a", "task_a")
-    assert downstream_stages("gathering") == ("preparation", "trimming")
-    assert downstream_stages("preparation") == ("trimming",)
-    assert downstream_stages("trimming") == ()
+    assert downstream_stages("gathering") == ("preparation", "solution")
+    assert downstream_stages("preparation") == ("solution",)
+    assert downstream_stages("solution") == ()
     assert confirm_reset_from_answer("y")
     assert confirm_reset_from_answer("Y")
     assert not confirm_reset_from_answer("n")
@@ -965,11 +1070,12 @@ def self_check() -> None:
 def usage() -> str:
     return (
         "usage: task_tracker.py import-batches | "
-        "claim <gathering|preparation|trimming> | "
-        "reset <task_id> <gathering|preparation|trimming> | "
+        "claim <gathering|preparation|solution> | "
+        "reset <task_id> <gathering|preparation|solution> | "
         "delete <task_id> | delete-source <Batch3|Batch3.csv> | "
+        "promote <task_id> | "
         "restore-duplicate <Batch3|Batch3.csv> <source_row> | "
-        "resume-codex <gathering|preparation|trimming> <task_id> | "
+        "resume-codex <gathering|preparation|solution> <task_id> | "
         "refresh | list [--watch [seconds]] | --self-check"
     )
 
@@ -988,6 +1094,8 @@ def main(argv: list[str]) -> None:
         raise SystemExit(delete_proto_task(argv[1]))
     if len(argv) == 2 and argv[0] == "delete-source":
         raise SystemExit(delete_source_batch(argv[1]))
+    if len(argv) == 2 and argv[0] == "promote":
+        raise SystemExit(promote_proto_task(argv[1]))
     if len(argv) == 3 and argv[0] == "reset":
         raise SystemExit(reset_task(argv[1], argv[2]))
     if len(argv) == 3 and argv[0] == "restore-duplicate":
