@@ -16,9 +16,10 @@ The pipeline has three worker loops:
   Codex to create the agent-facing Harbor scaffold in the proto-task folder:
   `instruction.md`, `task.toml`, `environment/Dockerfile`,
   `environment/inputs/...`, and `preparation.md`.
-- `trim_loop.py`: claims tasks whose preparation status is `ok`, checks files
-  under `environment/inputs`, and trims oversized `.xtc` trajectories below
-  40 MB using GROMACS. It writes `trimming.md`.
+- `solution_loop.py`: claims tasks whose preparation status is `ok`, then asks
+  Codex to author a human-reviewed reference solution under `solution/`, run the
+  strongest reasonable smoke check without Harbor oracle validation, and write
+  `solution.md`.
 
 These are automation daemons around Codex, not molecular simulation loops.
 
@@ -29,9 +30,10 @@ These are automation daemons around Codex, not molecular simulation loops.
 
 - `gathering`
 - `preparation`
-- `trimming`
+- `solution`
 
-Allowed status values are empty pending, `run`, `ok`, `wait`, and `fail`. `gathering` also accepts `redo`.
+Allowed status values are empty pending, `run`, `ok`, `wait`, and `fail`.
+`gathering` also accepts `redo`.
 
 Useful commands:
 
@@ -42,7 +44,8 @@ python3 task_tracker.py refresh
 python3 task_tracker.py import-batches
 python3 task_tracker.py claim gathering
 python3 task_tracker.py claim preparation
-python3 task_tracker.py claim trimming
+python3 task_tracker.py claim solution
+python3 task_tracker.py promote <task_id>
 ```
 
 The loop scripts call the tracker repeatedly, sleep for 60 seconds when no work
@@ -58,9 +61,34 @@ extra information in that same file. The next gather claim will pass the existin
 new report should finish with `status: ok`, `status: wait`, or `status: fail`,
 not `status: redo`.
 
-Redo gathering is claimable only while both `preparation` and `trimming` are
+Redo gathering is claimable only while both `preparation` and `solution` are
 still empty in `task_tracker.csv`. If downstream work has already started, redo
 is intentionally blocked to avoid stale prepared artifacts.
+
+## Manual Solution Approval
+
+The Solution loop is human-gated. It writes `solution.md` with `status: wait` by
+default, even when the reference solution and smoke check look good. After manual
+review, edit the first non-empty line of `solution.md` to `status: ok`; the next
+`task_tracker.py refresh` will copy that approval into `task_tracker.csv`.
+
+Use `python3 task_tracker.py resume-codex solution <task_id>` to reopen the
+waiting Codex session for a solution phase when session metadata exists.
+
+## Promoting Finished Proto-Tasks
+
+Use `python3 task_tracker.py promote <task_id>` after `solution` is `ok` to copy a
+finished proto-task into `tasks/<next_number>_<task_id>/`. Promotion copies the
+proto folder without transient `.codex_*.json`, `tmp/`, or cache directories,
+updates the copied `task.toml` metadata `task_id` to the numbered production ID,
+removes the row from `task_tracker.csv`, and deletes the proto-task folder. The
+command is confirmation-gated and requires typing the proto task ID.
+
+## Archived Proto-Tasks
+
+`.loops/task_tracker.csv` tracks only active proto-tasks under `.loops/proto-tasks`.
+Older or parked proto-task directories live under `.loops/old/proto-tasks` and are
+not claimable by the worker loops.
 
 ## Task Folders
 
@@ -73,7 +101,10 @@ Each proto-task may contain:
 - `environment/Dockerfile`: usually based on `mdarena:latest`.
 - `environment/inputs/...`: files copied for the eval agent.
 - `preparation.md`: preparation report.
-- `trimming.md`: trimming report when applicable.
+- `solution/solve.sh`: human-reviewed reference solution entrypoint.
+- `solution/...`: helper files used by the reference solution.
+- `solution.md`: solution authoring report, environment sanity notes, smoke-run
+  result, and manual-review questions.
 
 ## Important Behavior
 
@@ -84,8 +115,11 @@ Each proto-task may contain:
   files as a denylist.
 - `prepare_loop.py` explicitly should not create `tests/`, `solution/`,
   expected outputs, verifier files, `prepare.md`, or a `[verifier]` section.
-- `trim_loop.py` only edits `environment/inputs` and `trimming.md`; it should not
-  edit `instruction.md`, `task.toml`, `preparation.md`, or `gathering.md`.
+- `solution_loop.py` should create only solution files and `solution.md`; it
+  should not create tests, expected outputs, verifier files, `prepare.md`, or a
+  `[verifier]` section.
+- `solution_loop.py` should not run `harbor run -a oracle`; Harbor validation is
+  deferred until correctness/process test loops exist.
 - `task_tracker.py refresh` updates statuses from existing stage report files,
   but if a report file is missing it leaves the CSV status unchanged. This means
   `task_tracker.csv` can contain stale status if a report was deleted.
