@@ -87,6 +87,9 @@ docs/_build/
 .loops/task_batches
 .loops/old
 .loops/task_info
+.loops/task_duplicates.csv
+.loops/task_tracker.csv
+AGENTS.md
 
 # Temporary shit
 tasks/*/tmp*
