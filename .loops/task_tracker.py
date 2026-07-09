@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOOPS = ROOT / ".loops"
 BATCH_DIR = LOOPS / "task_batches"
 PROTO_DIR = LOOPS / "proto-tasks"
+ARCHIVE_DIR = LOOPS / "archive"
 TASK_ID_CONF = LOOPS / "task_id_conf.md"
 TRACKER = LOOPS / "task_tracker.csv"
 DUPLICATES = LOOPS / "task_duplicates.csv"
@@ -143,6 +144,10 @@ def csv_files() -> list[Path]:
     )
 
 
+def empty_batch_row(row: dict[str, str]) -> bool:
+    return all(not str(value).strip() for key, value in row.items() if key)
+
+
 def read_batch(path: Path) -> list[tuple[str, dict[str, str]]]:
     with path.open(newline="", encoding="utf-8-sig", errors="replace") as handle:
         reader = csv.DictReader(handle)
@@ -151,6 +156,8 @@ def read_batch(path: Path) -> list[tuple[str, dict[str, str]]]:
         rows = []
         for index, row in enumerate(reader, start=1):
             clean = {str(key or ""): value or "" for key, value in row.items()}
+            if empty_batch_row(clean):
+                continue
             id_value = clean.get(id_field, "") if id_field else ""
             source_row = id_value.strip() or str(index)
             rows.append((source_row, clean))
@@ -821,12 +828,28 @@ def validate_promotable_task(task_id: str, row: dict[str, str], proto_dir: Path)
             raise SystemExit(f"cannot promote {task_id}; missing {rel(path)}")
 
 
-def confirm_promote(task_id: str, proto_dir: Path, target_dir: Path) -> bool:
+def archived_proto_task_dir(task_id: str) -> Path:
+    archive_dir = ARCHIVE_DIR / task_id
+    archive_parent = ARCHIVE_DIR.resolve()
+    resolved_archive_dir = archive_dir.resolve()
+    if resolved_archive_dir.parent != archive_parent:
+        raise SystemExit(f"refusing to archive unexpected path: {archive_dir}")
+    if archive_dir.exists():
+        raise SystemExit(f"archive path already exists: {rel(archive_dir)}")
+    return archive_dir
+
+
+def archive_proto_task(proto_dir: Path, archive_dir: Path) -> None:
+    ARCHIVE_DIR.mkdir(exist_ok=True)
+    shutil.move(str(proto_dir), str(archive_dir))
+
+
+def confirm_promote(task_id: str, proto_dir: Path, target_dir: Path, archive_dir: Path) -> bool:
     print(f"Promote proto-task {task_id!r}?")
     print(f"- Copy {rel(proto_dir)} to {rel(target_dir)}")
     print(f"- Update copied task.toml metadata task_id to {target_dir.name!r}")
     print(f"- Remove row from {rel(TRACKER)}")
-    print(f"- Delete folder {rel(proto_dir)}")
+    print(f"- Move {rel(proto_dir)} to {rel(archive_dir)}")
     answer = input(f"Type {task_id!r} to confirm: ").strip()
     return confirm_delete_from_answer(task_id, answer)
 
@@ -845,21 +868,23 @@ def promote_proto_task(task_id: str) -> int:
     if target_dir.exists():
         raise SystemExit(f"target task already exists: {rel(target_dir)}")
 
-    if not confirm_promote(task_id, proto_dir, target_dir):
+    archive_dir = archived_proto_task_dir(task_id)
+
+    if not confirm_promote(task_id, proto_dir, target_dir, archive_dir):
         print("Cancelled.")
         return 0
 
     try:
         shutil.copytree(proto_dir, target_dir, ignore=promote_ignore)
         update_promoted_task_toml(target_dir / "task.toml", production_task_id)
+        archive_proto_task(proto_dir, archive_dir)
     except Exception:
         if target_dir.exists():
             shutil.rmtree(target_dir)
         raise
 
     save_tracker([row for row in rows if row["task_id"] != task_id])
-    shutil.rmtree(proto_dir)
-    print(f"Promoted {task_id} to {rel(target_dir)}.")
+    print(f"Promoted {task_id} to {rel(target_dir)} and archived {rel(archive_dir)}.")
     return 0
 
 
@@ -1050,6 +1075,8 @@ def self_check() -> None:
     assert not confirm_reset_from_answer("task_a")
     assert normalize_source_batch("Batch3") == "Batch3.csv"
     assert normalize_source_batch("Batch3.csv") == "Batch3.csv"
+    assert empty_batch_row({"id": "", "Task": "   "})
+    assert not empty_batch_row({"id": "7", "Task": ""})
     assert parse_watch_interval(None) == 2.0
     assert parse_watch_interval("1") == 1.0
     assert parse_watch_interval("0.5") == 0.5
