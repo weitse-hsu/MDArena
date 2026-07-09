@@ -1,0 +1,7 @@
+ion_id,atom_index,entry_time_ns,exit_time_ns,entry_side,exit_side,transfer_direction,completed_full_permeation,entry_frame,exit_frame
+82000,82000,7.300000,11.600000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,73,116
+82025,82025,10.800000,50.100000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,108,501
+81954,81954,45.500000,59.700000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,455,597
+81999,81999,70.600000,94.700000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,706,947
+82062,82062,159.300000,167.800000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,1593,1678
+82096,82096,122.100000,497.600000,cytosolic_gate,selectivity_filter_lumen,cytosolic_gate_to_selectivity_filter_lumen,true,1221,4976
