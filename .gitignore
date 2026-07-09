@@ -89,6 +89,7 @@ docs/_build/
 .loops/task_info
 .loops/task_duplicates.csv
 .loops/task_tracker.csv
+.loops/archive
 AGENTS.md
 
 # Temporary shit
@@ -98,3 +99,5 @@ tasks/*tmp*
 /jobs/
 # Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
 tasks/22_traj_ana_pept2_pca_cv_suitability/environment/inputs/trajectory.xtc
+tasks/31_traj_ana_na_conductance_6nq0/environment/inputs/trajectory.xtc
+tasks/28_traj_ana_pept2_pca_plumed_setup/environment/inputs/trajectory.xtc

@@ -48,3 +48,4 @@ Batch2.csv,117,.loops/proto-tasks/cln7_if_boltz_template,"Existing proto-task ha
 Batch2.csv,119,.loops/proto-tasks/traj_ana_cln7_lipid_insertion_contacts,The proto-task matches the same CLN7 membrane trajectory analysis for lipid insertion events and lipid-protein contacts with CSV output.,2026-06-19T23:42:48+01:00
 Batch2.csv,120,.loops/proto-tasks/cln7_ligand_boltz2_cofold,Existing proto-task matches the CLN7 plus small-molecule SMILES Boltz 2 co-folding benchmark exactly.,2026-06-19T23:42:57+01:00
 Batch2.csv,123,.loops/old/proto-tasks/hydrogen_preopt_glyr_orca,An existing proto-task ID matches the GlyR ORCA hydrogen pre-optimization benchmark.,2026-06-19T23:46:02+01:00
+Batch_4a.csv,89,.loops/proto-tasks/fep_membrane_rbfe_network,Existing proto-task ID matches the candidate’s membrane RBFE ligand-network planning benchmark.,2026-07-08T17:44:27+01:00
