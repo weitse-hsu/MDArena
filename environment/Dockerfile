@@ -94,6 +94,10 @@ RUN pip3 install --no-cache-dir \
 
 COPY --from=uv /uv /uvx /usr/local/bin/
 
+# Pre-warm uv's package cache for harbor-rewardkit, the exact spec every task's
+# tests/test.sh resolves via `uvx --from 'harbor-rewardkit==0.1.*' rewardkit ...`.
+RUN uvx --from 'harbor-rewardkit==0.1.*' rewardkit --help > /dev/null 2>&1 || true
+
 RUN ACPYPE_LIB="$(python3 -c 'import os, acpype; print(os.path.join(os.path.dirname(acpype.__file__), "amber_linux", "lib"))')" \
     && cd "$ACPYPE_LIB" \
     && ln -sf libhdf5.so.310.2.0 libhdf5.so.310 \
