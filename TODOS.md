@@ -200,3 +200,9 @@ workaround:**
   `uvx`-time resolution to fail - though it's still useful for any task that
   hasn't migrated yet, so don't delete it until every `--with`-based task has
   moved over.
+
+## 5. Consider changing the LLM-as-judge model
+
+Every `judge.toml` (29 tasks + `task_template/`) uses `anthropic/claude-sonnet-4-6`,
+unchanged since first authored 2026-07-10. `claude-sonnet-5` is available at the
+same price and is the newer/better model - worth revisiting.
