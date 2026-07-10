@@ -2,6 +2,7 @@
 FROM ghcr.io/astral-sh/uv:latest AS uv
 FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04
 
+ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
 ENV MAMBA_ROOT_PREFIX=/opt/conda
 
@@ -11,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 libegl1 libx11-6 libxcb1 libxext6 libxrender1 libsm6 \
     libxkbcommon-x11-0 libdbus-1-3 \
     libfftw3-dev liblapack3 libarpack2 libhdf4-0 libcurl4 python3-dev python3-pip \
+    libopenmpi-dev openmpi-bin \
     && wget -qO- https://apt.kitware.com/keys/kitware-archive-latest.asc \
     | gpg --dearmor - > /usr/share/keyrings/kitware-archive-keyring.gpg \
     && echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' \
@@ -18,33 +20,57 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update && apt-get install -y --no-install-recommends cmake \
     && rm -rf /var/lib/apt/lists/*
 
+# PyMOL (open-source, no license needed) and PLUMED, each in their own micromamba
+# env, installed *before* GROMACS so GROMACS's native PLUMED integration
+# (-DGMX_USE_PLUMED, see below) can find PLUMED via find_package/pkg-config at
+# configure time. Note: this native interface (GROMACS >=2025.0) explicitly does
+# NOT support "interaction with GROMACS energy" (no lambda dynamics, no replica
+# exchange) per the GROMACS reference manual - it's fine for position-based CVs/
+# restraints and for standalone `plumed driver` trajectory analysis, but tasks
+# needing alchemical/lambda-coupled PLUMED (e.g. alchemical metadynamics) must use
+# the separate environment/Dockerfile.plumed image (GROMACS 2024.3, classic patch)
+# instead - see that file for why.
+RUN MAMBA_ARCH=$(case "${TARGETARCH}" in amd64) echo linux-64 ;; arm64) echo linux-aarch64 ;; \
+      *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; esac) \
+    && wget -qO- "https://micro.mamba.pm/api/micromamba/${MAMBA_ARCH}/latest" \
+    | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
+    && micromamba create -y -p /opt/pymol -c conda-forge pymol-open-source catch2=3.13.0 \
+    && micromamba create -y -p /opt/plumed -c conda-forge plumed \
+    && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
+    && ln -s /opt/plumed/bin/plumed /usr/local/bin/plumed \
+    && micromamba clean -a -y
+
+ENV CMAKE_PREFIX_PATH=/opt/plumed:$CMAKE_PREFIX_PATH \
+    PKG_CONFIG_PATH=/opt/plumed/lib/pkgconfig:$PKG_CONFIG_PATH \
+    LD_LIBRARY_PATH=/opt/plumed/lib:$LD_LIBRARY_PATH
+
 WORKDIR /opt
 RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2026.2.tar.gz \
     && tar xzf gromacs-2026.2.tar.gz && rm gromacs-2026.2.tar.gz \
     && cd gromacs-2026.2 && mkdir build && cd build \
     && cmake .. -DGMX_GPU=CUDA -DREGRESSIONTEST_DOWNLOAD=OFF \
+    -DGMX_USE_PLUMED=ON \
+    -DGMX_THREAD_MPI=OFF \
     -DCMAKE_INSTALL_PREFIX=/opt/gromacs \
     && make -j$(nproc) && make install \
     && cd /opt && rm -rf gromacs-2026.2
 
 ENV PATH=/opt/gromacs/bin:$PATH
 
-RUN wget -qO- https://micro.mamba.pm/api/micromamba/linux-64/latest \
-    | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
-    && micromamba create -y -p /opt/pymol -c schrodinger -c conda-forge pymol-bundle=3.1.6.1 catch2=3.13.0 \
-    && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
-    && micromamba clean -a -y
+# Build-time sanity check: fail loudly here rather than silently shipping a gmx
+# without PLUMED wired in (GMX_USE_PLUMED defaults to AUTO upstream if unset).
+RUN gmx mdrun -h 2>&1 | grep -qi -- '-plumed' \
+    || (echo "ERROR: GROMACS was not built with PLUMED support (-DGMX_USE_PLUMED)" && exit 1)
 
-# Build with: DOCKER_BUILDKIT=1 docker build --secret id=pymol_license,src=$HOME/Downloads/pymol-edu-license.lic -f environment/Dockerfile .
-RUN --mount=type=secret,id=pymol_license,target=/tmp/pymol-edu-license.lic,required=true \
-    mkdir -p /opt/pymol/licenses \
-    && install -m 0444 /tmp/pymol-edu-license.lic /opt/pymol/licenses/pymol-edu-license.lic
-
-ENV PYMOL_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
-    SCHRODINGER_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
-    SCHROD_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic \
-    LM_LICENSE_FILE=/opt/pymol/licenses/pymol-edu-license.lic
-
+# ensemble_md is installed with --no-deps below and its real dependencies listed
+# here explicitly, *except* pyemma: pyemma is unmaintained (no PyPI release in
+# 12mo), its sdist build reaches into deeptime, which imports a private
+# scikit-learn attribute (sklearn.base._pprint) removed by modern sklearn, and
+# neither pyemma nor deeptime publish a linux-aarch64 build on conda-forge to
+# fall back to. ensemble_md only imports pyemma in one optional analysis module
+# (ensemble_md/analysis/msm_analysis.py, implied-timescales MSM analysis) - the
+# core REXEE simulation setup/run code never touches it, so this only breaks
+# that one submodule's import, not the package as a whole.
 RUN pip3 install --no-cache-dir \
     uv \
     acpype \
@@ -54,11 +80,17 @@ RUN pip3 install --no-cache-dir \
     MDAnalysis==2.9.0 \
     numpy \
     scipy \
-    matplotlib \
+    "matplotlib<=3.8.4" \
     pandas \
     parmed \
     pyyaml==6.0.2 \
-    rdkit
+    rdkit \
+    natsort \
+    "pymbar>=4.0.1" \
+    seaborn \
+    mpi4py \
+    ruptures \
+    && pip3 install --no-cache-dir --no-deps ensemble_md
 
 COPY --from=uv /uv /uvx /usr/local/bin/
 
