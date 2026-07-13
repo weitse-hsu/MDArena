@@ -85,7 +85,7 @@ RUN pip3 install --no-cache-dir \
     alchemlyb \
     openmm==8.5.1 \
     pdbfixer==1.12.0 \
-    MDAnalysis==2.9.0 \
+    MDAnalysis==2.7.0 \
     numpy \
     scipy \
     "matplotlib<=3.8.4" \
