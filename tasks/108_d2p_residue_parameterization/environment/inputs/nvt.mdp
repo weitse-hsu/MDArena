@@ -1,0 +1,22 @@
+integrator  = md
+dt          = 0.001
+nsteps      = 100000    ; 100 ps
+
+cutoff-scheme = Verlet
+coulombtype   = PME
+rcoulomb      = 1.2
+rvdw          = 1.2
+
+tcoupl      = V-rescale
+tc-grps     = System
+tau_t       = 1.0
+ref_t       = 300
+
+pcoupl      = no
+constraints = h-bonds
+constraint_algorithm = lincs
+
+pbc         = xyz
+nstxout-compressed = 1000
+nstenergy   = 1000
+nstlog      = 1000
