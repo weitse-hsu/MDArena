@@ -1,0 +1,15 @@
+#include "amber03.ff/forcefield.itp"
+#include "itp_files/10atomtypes.itp"
+#include "itp_files/cucurbit_7_uril_GMX.itp"
+#include "itp_files/10_GMX.itp"
+#include "amber03.ff/tip3p.itp"
+#include "amber03.ff/ions.itp"
+
+[ system ]
+Complex of CB7 and 10.acpype with solvent in water
+
+[ molecules ]
+HOS     1
+MOL     1
+SOL         2711
+CL               3
