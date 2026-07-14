@@ -29,14 +29,3 @@ METAD ...
 ... METAD
 
 PRINT STRIDE=10 ARG=theta,lambda,metad.bias FILE=COLVAR
-
-# Notes for adapting this to a different configurational CV:
-# - GRID_MAX and GRID_BIN along the lambda dimension must match this
-#   system's own number of expanded-ensemble lambda states (GRID_MAX =
-#   n_states - 1, since lambda states are indexed from 0).
-# - SIGMA along the lambda dimension should be small relative to the spacing
-#   between adjacent lambda states, since lambda only takes integer values.
-# - A configurational CV that can in principle grow unbounded (e.g. a
-#   distance between two molecules that could separate arbitrarily far in a
-#   periodic box) needs an explicit boundary - see PLUMED's UPPER_WALLS
-#   action - since nothing about EXTRACV or METAD provides one on its own.
