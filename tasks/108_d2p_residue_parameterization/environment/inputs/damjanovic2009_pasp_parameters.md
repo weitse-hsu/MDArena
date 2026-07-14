@@ -19,9 +19,11 @@ here were reported as missing and fitted/assigned specifically for this residue.
 ## Side-chain atom types and partial charges
 
 The backbone (N, HN, CA, HA, C, O) keeps standard CHARMM protein parameters
-and charges, same as unmodified aspartate. The side chain differs from
-unmodified aspartate as follows (CB is renamed/retyped along with the rest of
-the side chain to accommodate the new phosphoester group):
+and charges, same as unmodified aspartate - as do the two hydrogens on CB
+(HB1, HB2), which this reparameterization does not touch. The side chain
+differs from unmodified aspartate for exactly the eight atoms listed below
+(CB itself is retyped, along with everything from CG onward, to accommodate
+the new phosphoester group):
 
 | Atom | CHARMM atom type | Partial charge (e) |
 |------|-------------------|---------------------|
