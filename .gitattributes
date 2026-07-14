@@ -32,3 +32,6 @@ tasks/**/*.atp filter=lfs diff=lfs merge=lfs -text
 tasks/**/*.arn filter=lfs diff=lfs merge=lfs -text
 tasks/**/*.edr filter=lfs diff=lfs merge=lfs -text
 tasks/20_fep_abfe_dhdl_analysis/environment/inputs/dhdl_files/*.xvg !text -filter -merge -diff
+
+# task 20's dhdl analysis files are excluded from LFS (space budget decision)
+tasks/20_fep_abfe_dhdl_analysis/environment/inputs/dhdl_files/*.xvg !filter !diff !merge !text
