@@ -36,8 +36,8 @@ D2P_RTP_ENTRY = """\
        CA      CT1  0.0700   1
        HA      HB1  0.0900   1
        CB      CT2 -0.1800   2
-      HB1       HA  0.0900   2
-      HB2       HA  0.0900   2
+      HB1      HA2  0.0900   2
+      HB2      HA2  0.0900   2
        CG       CD  0.5100   2
       OD1       OB -0.5100   2
       OD2      ON2 -0.4000   2
