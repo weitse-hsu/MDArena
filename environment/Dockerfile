@@ -62,8 +62,16 @@ ENV PATH=/opt/gromacs/bin:$PATH
 RUN gmx mdrun -h 2>&1 | grep -qi -- '-plumed' \
     || (echo "ERROR: GROMACS was not built with PLUMED support (-DGMX_USE_PLUMED)" && exit 1)
 
-# ensemble_md is installed with --no-deps below and its real dependencies listed
-# here explicitly, *except* pyemma: pyemma is unmaintained (no PyPI release in
+# ensemble_md is installed from GitHub main (not PyPI) so bug fixes land here
+# as soon as they're merged upstream, without waiting on a PyPI release -
+# e.g. the gmx_parser.py MC-lambda row-parsing fix (2026-07-11) that task 102
+# depends on isn't in any released version yet. This floats with upstream
+# main, so a rebuild can pick up unrelated future changes; pin to a specific
+# commit (git+https://...@<sha>) instead if that trade-off ever matters more
+# than staying current.
+#
+# It's installed with --no-deps below and its real dependencies listed here
+# explicitly, *except* pyemma: pyemma is unmaintained (no PyPI release in
 # 12mo), its sdist build reaches into deeptime, which imports a private
 # scikit-learn attribute (sklearn.base._pprint) removed by modern sklearn, and
 # neither pyemma nor deeptime publish a linux-aarch64 build on conda-forge to
@@ -77,7 +85,7 @@ RUN pip3 install --no-cache-dir \
     alchemlyb \
     openmm==8.5.1 \
     pdbfixer==1.12.0 \
-    MDAnalysis==2.9.0 \
+    MDAnalysis==2.7.0 \
     numpy \
     scipy \
     "matplotlib<=3.8.4" \
@@ -89,8 +97,9 @@ RUN pip3 install --no-cache-dir \
     "pymbar>=4.0.1" \
     seaborn \
     mpi4py \
+    mdtraj \
     ruptures \
-    && pip3 install --no-cache-dir --no-deps ensemble_md
+    && pip3 install --no-cache-dir --no-deps git+https://github.com/weitse-hsu/ensemble_md.git@main
 
 COPY --from=uv /uv /uvx /usr/local/bin/
 
