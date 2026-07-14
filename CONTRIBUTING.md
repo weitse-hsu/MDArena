@@ -1,8 +1,11 @@
 Contributing to MD Arena
 ========================
 
-This branch uses only the Harbor-style task layout. Do not add new questions to
-the removed bespoke `benchmark/` framework.
+MD Arena packages MD problems as Harbor-style tasks under `tasks/<task_id>/`.
+Adding a new task requires bundling input files, an
+agent-facing prompt, and an automated verifier that grades the result. This
+guide covers the required file layout, the step-by-step workflow for building
+one, and how to validate it before opening a PR.
 
 ## Task Layout
 
@@ -10,21 +13,21 @@ Each benchmark task should live under `tasks/<task_id>/`:
 
 ```text
 tasks/<task_id>/
-|-- task.toml
-|-- instruction.md
-|-- environment/
-|   |-- Dockerfile
-|   `-- inputs/
-|-- solution/              # optional - reference solution, used by the Oracle agent
-|   `-- solve.sh
-`-- tests/
-    |-- test.sh
-    |-- correctness/
-    |   |-- checks.py
-    |   |-- helpers/
-    |   `-- expected_outputs/
-    `-- process/
-        `-- judge.toml
+├── task.toml
+├── instruction.md
+├── environment/
+│   ├── Dockerfile
+│   └── inputs/
+├── solution/            # optional - reference solution, used by the Oracle agent
+│   └── solve.sh
+└── tests/
+    ├── test.sh
+    ├── correctness/
+    │   ├── checks.py
+    │   ├── helpers/
+    │   └── expected_outputs/
+    └── process/
+        └── judge.toml
 ```
 
 Use `expected_outputs/` only when the verifier needs reference files. Use
@@ -55,15 +58,21 @@ Reward Kit built-ins.
 
 ## Adding a New Task: Step by Step
 
-1. **Scaffold the task.**
+1. **Scaffold the task.** Copy `task_template/` to `tasks/<next_number>_<slug>/`
+   and fill in the `TODO` placeholders:
 
    ```bash
-   harbor task init TASKNAME
+   cp -r task_template tasks/<next_number>_<slug>
    ```
 
-   `harbor task init` may generate something simpler than the layout above
-   (e.g. a single `tests/test_outputs.py`) - adapt its output to match the
-   "Task Layout" section rather than using it as-is.
+   `task_template/` already matches this repo's actual conventions - the
+   nested `tests/correctness/`+`tests/process/` split, `mdarena:latest` base
+   image, resource limits matching the rest of `tasks/`. `harbor task init
+   TASKNAME` is Harbor's own generic scaffold and is not repo-specific: it
+   produces a flatter layout (a single `tests/test_outputs.py`, plain pytest,
+   a generic Ubuntu Dockerfile) that would need reworking to match the "Task
+   Layout" section above - prefer `task_template/` unless you have a reason
+   to start from Harbor's scaffold instead.
 
 2. **Write the task instructions.** Complete `TASKNAME/instruction.md` and
    `TASKNAME/task.toml`.
