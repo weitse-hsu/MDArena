@@ -53,6 +53,14 @@ RUN MAMBA_ARCH=$(case "${TARGETARCH}" in amd64) echo linux-64 ;; arm64) echo lin
     && micromamba clean -a -y
 
 ENV LD_LIBRARY_PATH=/opt/plumed/lib:$LD_LIBRARY_PATH
+# LD_LIBRARY_PATH only affects the runtime dynamic loader. The GROMACS build
+# below links against libplumedKernel.so, which itself needs a libstdc++
+# newer than Ubuntu 22.04's system one (conda-forge's PLUMED build requires
+# GLIBCXX symbols the system compiler doesn't provide) - LIBRARY_PATH is what
+# the build-time linker (ld/collect2) consults, so it needs setting too, or
+# the final `gmx` link fails with "undefined reference to
+# std::ios_base_library_init()@GLIBCXX_3.4.32" and similar.
+ENV LIBRARY_PATH=/opt/plumed/lib:$LIBRARY_PATH
 
 WORKDIR /opt
 RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2024.3.tar.gz \
