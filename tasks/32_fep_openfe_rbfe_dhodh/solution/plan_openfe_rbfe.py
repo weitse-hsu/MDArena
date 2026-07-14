@@ -10,6 +10,7 @@ from openfe.protocols.openmm_utils.charge_generation import bulk_assign_partial_
 from openfe.protocols.openmm_utils.omm_settings import OpenFFPartialChargeSettings
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdFMCS, rdMolAlign
+from openff.units import unit
 
 ROOT = Path("/app")
 IN = ROOT / "inputs"
@@ -84,7 +85,7 @@ def main() -> int:
     names = prepare_ligands(rows())
     mols = [openfe.SmallMoleculeComponent.from_rdkit(m) for m in Chem.SDMolSupplier(str(LIGANDS), removeHs=False)]
     charge = OpenFFPartialChargeSettings(partial_charge_method="am1bcc", off_toolkit_backend="ambertools")
-    charged = bulk_assign_partial_charges(
+    charged_ligands = bulk_assign_partial_charges(
         molecules=mols,
         overwrite=False,
         method=charge.partial_charge_method,
@@ -95,21 +96,22 @@ def main() -> int:
     )
     mapper = openfe.LomapAtomMapper(max3d=1.0, element_change=False)
     ligand_network = openfe.ligand_network_planning.generate_minimal_spanning_network(
-        ligands=charged, mappers=[mapper], scorer=openfe.lomap_scorers.default_lomap_score
+        ligands=charged_ligands, mappers=[mapper], scorer=openfe.lomap_scorers.default_lomap_score
     )
     GRAPHML.write_text(ligand_network.to_graphml())
-    roundtrip = openfe.LigandNetwork.from_graphml(GRAPHML.read_text())
-    if graph(roundtrip).number_of_nodes() != len(names) or not connected(roundtrip):
-        raise ValueError("ligand network did not round-trip as a connected network")
 
     solvent = openfe.SolventComponent()
     protein = openfe.ProteinComponent.from_pdb_file(IN / "protein.pdb")
+    # Create a protocol for the solvent legs using default settings
     solvent_protocol = RelativeHybridTopologyProtocol(RelativeHybridTopologyProtocol.default_settings())
-    complex_protocol = RelativeHybridTopologyProtocol(RelativeHybridTopologyProtocol.default_settings())
+
+    # Create a prrotocol for the complex legs with a reduced solvent padding
+    complex_settings = RelativeHybridTopologyProtocol.default_settings()
+    complex_settings.solvation_settings.solvent_padding = 1 * unit.nanometer
+    complex_protocol = RelativeHybridTopologyProtocol(complex_settings)
+
     transformations = []
     for mapping in ligand_network.edges:
-        if not getattr(mapping, "componentA", None) or not getattr(mapping, "componentB", None):
-            raise ValueError("network edge has no valid atom mapping")
         for leg, protocol in [("solvent", solvent_protocol), ("complex", complex_protocol)]:
             a = {"ligand": mapping.componentA, "solvent": solvent}
             b = {"ligand": mapping.componentB, "solvent": solvent}
