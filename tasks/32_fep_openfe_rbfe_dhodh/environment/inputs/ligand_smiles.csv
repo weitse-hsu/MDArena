@@ -1,0 +1,16 @@
+ligand_smiles,ligand_name
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c(F)c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])SC3([H])[H])c(F)c2F)c1[H],lig1
+[H]c1c([H])c([H])c(-c2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c([H])c2[H])c([H])c1[H],lig2
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c(F)c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])OC3([H])[H])c(F)c2F)c1[H],lig3
+[H]O[C@@]1([H])C(C(=O)N([H])c2c([H])c([H])c(-c3c([H])c([H])c([H])c(OC([H])([H])[H])c3[H])c([H])c2F)=C(C(=O)[O-])C([H])([H])C1([H])[H],lig4
+[H]O[C@]1([H])C(C(=O)[O-])=C(C(=O)N([H])c2c([H])c([H])c(-c3c([H])c([H])c([H])c(OC([H])([H])[H])c3[H])c([H])c2F)C([H])([H])C1([H])[H],lig5
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c(F)c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c(F)c2F)c1[H],lig6
+[H]c1c([H])c([H])c(C([H])([H])Oc2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c([H])c2[H])c([H])c1[H],lig7
+[H]c1c([H])c(OC([H])([H])[H])c([H])c(-c2c([H])c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c(F)c2[H])c1[H],lig8
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c([H])c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])OC3([H])[H])c(F)c2[H])c1[H],lig9
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c([H])c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])SC3([H])[H])c(F)c2[H])c1[H],lig10
+[H]c1c([H])c(F)c(C([H])([H])Oc2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c([H])c2Cl)c(Cl)c1[H],lig11
+[H]c1c([H])c(OC([H])([H])[H])c([H])c(-c2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])OC3([H])[H])c(F)c2[H])c1[H],lig12
+[H]c1c([H])c(OC([H])([H])[H])c([H])c(-c2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c(F)c2[H])c1[H],lig13
+[H]c1c([H])c(OC(F)(F)F)c([H])c(-c2c([H])c(F)c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])C([H])([H])C3([H])[H])c(F)c2[H])c1[H],lig14
+[H]c1c([H])c(OC([H])([H])[H])c([H])c(-c2c([H])c([H])c(N([H])C(=O)C3=C(C(=O)[O-])C([H])([H])SC3([H])[H])c(F)c2[H])c1[H],lig15
