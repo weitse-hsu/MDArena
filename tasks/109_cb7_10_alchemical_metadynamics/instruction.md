@@ -25,8 +25,7 @@ alchemical metadynamics** simulation of this system: a well-tempered
 metadynamics bias, applied jointly to (1) the alchemical state and (2) a
 configurational collective variable.
 
-As an example for you, a reference example is provided showing how to expose the expanded-ensemble
-alchemical state to PLUMED and combine it with a second CV in a 2D
+As an example for you, a reference example is provided showing how to expose the alchemical state to PLUMED and combine it with a second CV in a 2D
 metadynamics bias, on a different, unrelated system:
 
 ```text
