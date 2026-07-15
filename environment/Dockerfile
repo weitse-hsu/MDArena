@@ -6,6 +6,14 @@ ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
 ENV MAMBA_ROOT_PREFIX=/opt/conda
 
+# The base nvidia/cuda image's default sources.list points at Ubuntu's
+# mirrors over plain HTTP; port 80 to ports.ubuntu.com/archive.ubuntu.com is
+# unreliable on some networks (intermittent connection timeouts) even though
+# HTTPS to the same hosts works fine. Switch to HTTPS to avoid apt-get
+# silently skipping repo indexes and later failing with "Unable to locate
+# package" for anything (e.g. curl/nodejs/npm) not in the CUDA/kitware repos.
+RUN sed -i 's|http://ports.ubuntu.com|https://ports.ubuntu.com|g; s|http://archive.ubuntu.com|https://archive.ubuntu.com|g' /etc/apt/sources.list
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git wget ca-certificates gpg \
     bzip2 \
