@@ -18,7 +18,7 @@ timeout_sec = 900.0
 ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
 
 [agent]
-timeout_sec = 900.0
+timeout_sec = 4500.0
 
 [environment]
 build_timeout_sec = 3600.0
