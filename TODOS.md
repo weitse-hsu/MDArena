@@ -10,7 +10,7 @@ with context so they don't need to be re-investigated from scratch.
 
 **Status:** investigated 2026-07-10, not implemented. Low priority - the actual
 runtime cost of the current approach is small (measured `environment_setup` for
-`tasks/2_conc_diff_sys_traj` was 2.7s in a real Harbor run, once `mdarena:latest`
+`tasks/02_conc_diff_sys_traj` was 2.7s in a real Harbor run, once `mdarena:latest`
 is cached). This is about reducing file duplication, not speed.
 
 **Background:** 30 of the 31 current tasks have a byte-for-byte identical
@@ -58,8 +58,8 @@ docker_image = "mdarena:latest"
   stages `tests/` into the container (separate from `environment/inputs/`).
 
 **Suggested next step:** pick one simple, low-stakes task (e.g.
-`tasks/3_id_bp_resid`), convert it to `docker_image = "mdarena:latest"` with no
-`environment/Dockerfile`, and run `harbor run -p tasks/3_id_bp_resid -a oracle`
+`tasks/03_id_bp_resid`), convert it to `docker_image = "mdarena:latest"` with no
+`environment/Dockerfile`, and run `harbor run -p tasks/03_id_bp_resid -a oracle`
 to confirm inputs/outputs land where expected before converting the rest.
 
 ## 2. Bump `schema_version` from `"1.2"` to `"1.3"` in every `task.toml`
@@ -142,7 +142,7 @@ Right now that's:
   metadata; `scripts/validate_tasks.py`'s dependency check knows about this
   one specific transitive case via `KNOWN_TRANSITIVE_DEPS`)
 - `tasks/31_traj_ana_na_conductance_6nq0/tests/test.sh`: `--with pandas`
-- `tasks/101_traj_ana_meng_sam_rmsd/tests/test.sh`: `--with numpy` (added
+- `tasks/40_traj_ana_meng_sam_rmsd/tests/test.sh`: `--with numpy` (added
   2026-07-10 - this task's `checks.py` was briefly rewritten to avoid numpy
   entirely via stdlib parsing, then reverted back to using numpy directly at
   the user's preference, since `numpy` reliably has prebuilt wheels for Linux
