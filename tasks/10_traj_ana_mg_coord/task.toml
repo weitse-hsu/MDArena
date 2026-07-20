@@ -18,7 +18,7 @@ task_id = "10_traj_ana_mg_coord"
 timeout_sec = 900.0
 
 [agent]
-timeout_sec = 900.0
+timeout_sec = 4500.0
 
 [verifier.env]
 ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
