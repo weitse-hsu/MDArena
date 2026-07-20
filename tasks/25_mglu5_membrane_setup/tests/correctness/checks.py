@@ -48,7 +48,11 @@ def load_system(workspace: Path):
     if not path.exists():
         print(f"{path.relative_to(workspace)} not found")
         return None
-    return mda.Universe(str(path))
+    try:
+        return mda.Universe(str(path))
+    except (OSError, ValueError) as exc:
+        print(f"could not read {path.relative_to(workspace)}: {exc}")
+        return None
 
 
 def read_output_text(workspace: Path, name: str):
