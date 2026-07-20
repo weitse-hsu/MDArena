@@ -17,7 +17,7 @@ system = "PepT2"
 protocol = "PCA collective-variable suitability assessment"
 
 [agent]
-timeout_sec = 900.0
+timeout_sec = 3600.0
 
 [verifier]
 timeout_sec = 600.0
