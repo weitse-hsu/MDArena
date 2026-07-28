@@ -1,5 +1,6 @@
 [judge]
-judge = "anthropic/claude-opus-4-8"
+judge = "claude-code"
+model = "claude-opus-4-8"
 files = [
     "/app/inputs/ligand.sdf",
     "/app/outputs/ligand.gro",

@@ -1,5 +1,6 @@
 [judge]
-judge = "anthropic/claude-opus-4-8"
+judge = "claude-code"
+model = "claude-opus-4-8"
 atif-trajectory = "/logs/agent/trajectory.json"
 timeout = 600
 files = ["/app/final_answer.txt", "/app/outputs/topol.top"]

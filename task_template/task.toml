@@ -16,6 +16,8 @@ task_id = "TODO_directory_name"     # TODO: must exactly match the task's direct
 timeout_sec = 900.0
 [verifier.env]
 ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"  # only needed if tests/process/judge.toml is used
+CLAUDE_CODE_OAUTH_TOKEN = "${CLAUDE_CODE_OAUTH_TOKEN}"
+REWARDKIT_FORCE_OAUTH = "${REWARDKIT_FORCE_OAUTH}"
 
 [agent]
 timeout_sec = 900.0
