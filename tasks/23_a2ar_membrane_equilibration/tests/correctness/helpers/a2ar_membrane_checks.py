@@ -61,6 +61,17 @@ NON_POPC_LIPID_RESNAMES = {
 } - {"POPC"}
 MAX_PEPTIDE_CN_DISTANCE_A = 1.8
 MAX_PROTEIN_MEMBRANE_CENTER_OFFSET_A = 10.0
+# Radial void detection: geometry for spotting a protein inserted into the
+# bilayer without the lipids closing back around it, leaving a vacuum ring.
+# The membrane core is sliced along z; within each slice, atom density is
+# histogrammed radially outward from the protein axis, and the shell just
+# beyond the protein edge is checked for emptiness.
+#
+# These thresholds were calibrated empirically: radial density profiles were
+# computed for a known-good ("snug") and a known-bad ("not snug") reference
+# system, and values chosen that separate the two. The calibration script is
+# not part of the task - it needs reference systems that are not in this repo -
+# and is archived outside it.
 RADIAL_VOID_SLICE_THICKNESS_A = 4.0
 RADIAL_VOID_SLICE_STEP_A = 2.0
 RADIAL_VOID_CORE_MARGIN_FROM_PHOSPHATE_A = 3.0
