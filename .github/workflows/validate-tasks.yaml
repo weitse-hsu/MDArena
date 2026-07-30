@@ -31,29 +31,45 @@ jobs:
       - name: Run task validator
         run: python scripts/validate_tasks.py
 
-      # `enable-cache: false` is deliberate, not an oversight. setup-uv defaults
-      # to `auto`, which turns GitHub-Actions-backed caching of `UV_CACHE_DIR`
-      # on for GitHub-hosted runners - and that actively broke the golden check
-      # below. The check spins up ~12 distinct ephemeral `uvx` environments; a
-      # single one of them (harbor-rewardkit + pandas) measures 479 MB of
-      # `uv` cache on its own, since `uv` materializes each ephemeral env
-      # *inside* the cache dir (`<cache>/archive-v0/<hash>/lib/pythonX.Y/
-      # site-packages/...`). Restoring that multi-GB cache came back
-      # incomplete: compiled extension modules were missing from otherwise
-      # present packages, so `import MDAnalysis` and `import pandas` died with
-      # `ModuleNotFoundError: No module named 'MDAnalysis.lib._cutil'` /
-      # `'pandas._libs.pandas_parser'` - and because Actions cache entries are
-      # immutable per key, the poisoned entry re-broke every subsequent run.
-      # The same commands resolve and import cleanly against a cache this job
-      # builds from scratch, so there is nothing to fix in the tasks
-      # themselves. Cross-run caching also buys little here: `uv cache prune
-      # --ci` (setup-uv's post step) empties `archive-v0` wholesale, ephemeral
-      # envs included, so almost nothing survives to be reused anyway. Within a
-      # single run the download cache is still shared across all 50 tasks.
-      - name: Install uv
-        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
-        with:
-          enable-cache: false
-
+      # The golden check runs inside a container rather than on the runner host,
+      # and that is load-bearing, not tidiness.
+      #
+      # Run directly on the host, it failed for exactly the 8 tasks that pass
+      # `--with MDAnalysis` / `--with pandas`, with the compiled extension
+      # modules of those two packages - and only those two - unimportable:
+      #   ModuleNotFoundError: No module named 'MDAnalysis.lib._cutil'
+      #   ModuleNotFoundError: No module named 'pandas._libs.pandas_parser'
+      # The tasks are not at fault. The declared packages resolve to the correct
+      # prebuilt wheels (the runner's own download sizes, 12.7 MiB and 10.8 MiB,
+      # match the cp312 x86_64 wheels byte-for-byte), those wheels do contain the
+      # missing .so files, and the identical `uvx` invocations import cleanly on
+      # linux/amd64 *and* linux/arm64, on CPython 3.10/3.12/3.14, against a
+      # uv-managed or a Debian system interpreter, and in a container built to
+      # mirror `environment/Dockerfile`. It reproduces only on the runner host.
+      # The trigger there is still unidentified; every package that survives
+      # (numpy, scipy, matplotlib, pyyaml, physical_validation) ships
+      # `manylinux_2_17` wheels, while both that fail are the newer
+      # meson-python `manylinux_2_24`/`manylinux_2_28` builds, so the host's
+      # Python toolchain state is the prime suspect - notably `setup-python`
+      # above, whose 3.11 environment every `subprocess` here would otherwise
+      # inherit.
+      #
+      # Containerizing sidesteps it and is the more faithful check anyway:
+      # Harbor executes `tests/test.sh` inside the task's own image, never on a
+      # CI host, so a clean Linux container with `uv` is closer to production
+      # than the runner ever was. It is also reproducible on a laptop - the same
+      # `docker run` line works locally, which the host-based check never did
+      # (see this script's docstring on why it was CI-only).
+      #
+      # The image is the full (non-slim) `bookworm` variant deliberately: it
+      # carries a C toolchain, so a package with no prebuilt wheel for this
+      # platform builds from source instead of failing the check for a reason
+      # that has nothing to do with the task - matching `mdarena:latest`, which
+      # installs `build-essential`.
       - name: Check verifier dependencies actually import (golden check, Linux-only)
-        run: python scripts/check_verifier_imports.py
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            --workdir /repo \
+            ghcr.io/astral-sh/uv:python3.12-bookworm \
+            python3 scripts/check_verifier_imports.py
