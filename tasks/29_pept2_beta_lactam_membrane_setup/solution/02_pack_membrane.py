@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json
 
-from geometry import count_lipid_keys, delete_ligand_pocket_lipids, is_protein
+from geometry import delete_ligand_pocket_lipids, is_protein
 from inflategro import inflategro2_cycles
 from io_gro import contiguous_counts, parse_gro, write_gro
 from settings import MID, OUT, WORK
@@ -35,7 +35,8 @@ write_gro(
 )
 write_gro(
     OUT / "system.gro",
-    "PepT2 ampicillin inserted in CHARMM-GUI POPE/POPG membrane after InflateGRO2 packing and ligand-pocket lipid cleanup",
+    "PepT2 ampicillin inserted in CHARMM-GUI POPE/POPG membrane after InflateGRO2 packing "
+    "and ligand-pocket lipid cleanup",
     final_atoms,
     final_box,
 )

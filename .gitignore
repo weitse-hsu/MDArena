@@ -17,9 +17,7 @@ htmlcov/
 coverage.xml
 nosetests.xml
 *.cover
-/output/container_build_attempt.md
-/output/validation_results.csv
-/output/validation_summary.md
+/output/
 
 
 # Python packaging and build output

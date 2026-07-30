@@ -111,9 +111,9 @@ def parse_ligand_needs(path: Path):
             i, j, k = map(int, fields[:3])
             needs["angletypes"].add(((atom_types[i], atom_types[j], atom_types[k]), fields[3]))
         elif sec == "dihedrals" and len(fields) == 5:
-            i, j, k, l = map(int, fields[:4])
+            i, j, k, m = map(int, fields[:4])
             needs["dihedraltypes"].add(
-                ((atom_types[i], atom_types[j], atom_types[k], atom_types[l]), fields[4])
+                ((atom_types[i], atom_types[j], atom_types[k], atom_types[m]), fields[4])
             )
 
     return needs

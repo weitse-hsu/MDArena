@@ -8,6 +8,15 @@ jobs:
   test:
     docker:
       - image: cimg/python:3.11
+    environment:
+      # git-lfs is preinstalled on cimg images, so `checkout` runs the smudge
+      # filter and tries to download every LFS object before the first step -
+      # which fails outright once the repository's LFS budget is exhausted.
+      # Nothing in this job reads the contents of an LFS-tracked file (the unit
+      # tests only exercise scripts/ and tests/), so check out the pointer files
+      # and skip the download. Same reasoning as the comment in
+      # .github/workflows/validate-tasks.yaml.
+      GIT_LFS_SKIP_SMUDGE: "1"
     steps:
       - checkout
       - run:
