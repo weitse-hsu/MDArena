@@ -31,8 +31,29 @@ jobs:
       - name: Run task validator
         run: python scripts/validate_tasks.py
 
+      # `enable-cache: false` is deliberate, not an oversight. setup-uv defaults
+      # to `auto`, which turns GitHub-Actions-backed caching of `UV_CACHE_DIR`
+      # on for GitHub-hosted runners - and that actively broke the golden check
+      # below. The check spins up ~12 distinct ephemeral `uvx` environments; a
+      # single one of them (harbor-rewardkit + pandas) measures 479 MB of
+      # `uv` cache on its own, since `uv` materializes each ephemeral env
+      # *inside* the cache dir (`<cache>/archive-v0/<hash>/lib/pythonX.Y/
+      # site-packages/...`). Restoring that multi-GB cache came back
+      # incomplete: compiled extension modules were missing from otherwise
+      # present packages, so `import MDAnalysis` and `import pandas` died with
+      # `ModuleNotFoundError: No module named 'MDAnalysis.lib._cutil'` /
+      # `'pandas._libs.pandas_parser'` - and because Actions cache entries are
+      # immutable per key, the poisoned entry re-broke every subsequent run.
+      # The same commands resolve and import cleanly against a cache this job
+      # builds from scratch, so there is nothing to fix in the tasks
+      # themselves. Cross-run caching also buys little here: `uv cache prune
+      # --ci` (setup-uv's post step) empties `archive-v0` wholesale, ephemeral
+      # envs included, so almost nothing survives to be reused anyway. Within a
+      # single run the download cache is still shared across all 50 tasks.
       - name: Install uv
         uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: false
 
       - name: Check verifier dependencies actually import (golden check, Linux-only)
         run: python scripts/check_verifier_imports.py
