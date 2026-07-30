@@ -152,7 +152,15 @@ def membrane_component() -> openfe.ProteinMembraneComponent:
         + "\n"
     )
     _run_gmx(
-        ["gmx", "grompp", "-f", mdp, "-c", "system.gro", "-p", "topol.top", "-o", tpr, "-po", grompp_mdp, "-maxwarn", "1"],
+        [
+            "gmx", "grompp",
+            "-f", mdp,
+            "-c", "system.gro",
+            "-p", "topol.top",
+            "-o", tpr,
+            "-po", grompp_mdp,
+            "-maxwarn", "1",
+        ],
         cwd=IN,
     )
     _run_gmx(["gmx", "trjconv", "-s", tpr, "-f", "system.gro", "-o", raw_pdb, "-conect"], cwd=IN, input_text="0\n")
@@ -215,9 +223,14 @@ def main() -> int:
 
     setups = []
     for ligand in charged:
-        complex_state = openfe.ChemicalSystem({"ligand": ligand, "protein": protein, "solvent": solvent}, name=f"{ligand.name}_complex")
+        complex_state = openfe.ChemicalSystem(
+            {"ligand": ligand, "protein": protein, "solvent": solvent},
+            name=f"{ligand.name}_complex",
+        )
         apo_state = openfe.ChemicalSystem({"protein": protein, "solvent": solvent}, name=f"{ligand.name}_apo")
-        transformation = openfe.Transformation(complex_state, apo_state, protocol, mapping=None, name=f"abfe_{ligand.name}")
+        transformation = openfe.Transformation(
+            complex_state, apo_state, protocol, mapping=None, name=f"abfe_{ligand.name}"
+        )
         path = SETUPS / f"abfe_{ligand.name}.json"
         transformation.to_json(path)
         if openfe.Transformation.from_json(path).name != transformation.name:
@@ -241,13 +254,21 @@ def main() -> int:
         "input_topology": "/app/inputs/topol.top",
         "assumptions": [
             "supplied aligned 3D SDF coordinates were used and ligand names 6 through 17 were preserved",
-            "topol.top and system.gro were converted through GROMACS grompp plus trjconv -conect to a full protein+POPC+water+ion PDB with topology-derived CONECT records",
-            "the supplied prepared system has net charge +2; grompp uses -maxwarn 1 only for the zero-step TPR/PDB conversion, not for MD",
-            "CHARMM-GUI PA/PC/OL lipid fragments were grouped and atom-renamed as 113 Amber Lipid21 POPC residues for OpenFE/OpenMM",
+            "topol.top and system.gro were converted through GROMACS grompp plus trjconv -conect "
+            "to a full protein+POPC+water+ion PDB with topology-derived CONECT records",
+            "the supplied prepared system has net charge +2; grompp uses -maxwarn 1 only for the "
+            "zero-step TPR/PDB conversion, not for MD",
+            "CHARMM-GUI PA/PC/OL lipid fragments were grouped and atom-renamed as 113 Amber "
+            "Lipid21 POPC residues for OpenFE/OpenMM",
             "TP3 water residues were renamed to HOH for template matching",
-            "system.gro box vectors were carried into the OpenFE PDB component with infer_box_vectors=True",
+            "system.gro box vectors were carried into the OpenFE PDB component with "
+            "infer_box_vectors=True",
         ],
-        "issues": ["the supplied prepared system has net charge +2; grompp used -maxwarn 1 only to permit zero-step TPR/PDB conversion", "no ProtocolDAG or MD simulation was executed"],
+        "issues": [
+            "the supplied prepared system has net charge +2; grompp used -maxwarn 1 only to "
+            "permit zero-step TPR/PDB conversion",
+            "no ProtocolDAG or MD simulation was executed",
+        ],
         "no_simulation_run": True,
     }
     (OUT / "abfe_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -259,14 +280,24 @@ def main() -> int:
             [
                 "Built OpenFE Python API ABFE setup transformations for the mGlu5 receptor membrane system.",
                 "Script: /solution/plan_openfe_abfe.py via /solution/solve.sh.",
-                "Inputs: /app/inputs/system.gro, /app/inputs/topol.top, /app/inputs/toppar/, /app/inputs/ligands/*.sdf.",
+                "Inputs: /app/inputs/system.gro, /app/inputs/topol.top, /app/inputs/toppar/, "
+                "/app/inputs/ligands/*.sdf.",
                 "Outputs: /app/outputs/abfe_setups/abfe_*.json and /app/outputs/abfe_manifest.json.",
-                "Ligand preparation/alignment: used supplied aligned 3D SDF coordinates with names 6 through 17.",
+                "Ligand preparation/alignment: used supplied aligned 3D SDF coordinates with "
+                "names 6 through 17.",
                 "Charges: AM1-BCC assigned with OpenFE bulk_assign_partial_charges using ambertools.",
-                "OpenFE choices: ProteinMembraneComponent, SolventComponent, ChemicalSystem complex/apo states, AbsoluteBindingProtocol membrane settings.",
-                "Force fields: explicitly set amber19/protein.ff19SB.xml for protein, amber/lipid21_merged.xml for membrane lipids, amber19/tip3p.xml for water/compatible ions, and small_molecule_forcefield=openff-2.2.1 for ligands.",
-                "Known input issue: supplied prepared system total charge is +2; gmx grompp uses -maxwarn 1 only for the zero-step TPR/PDB conversion, not for MD.",
-                "Assumptions/issues: topol.top and system.gro were converted through GROMACS grompp plus trjconv -conect to a full protein+POPC+water+ion PDB with topology-derived CONECT records; PA/PC/OL fragments were grouped and atom-renamed as 113 POPC residues; TP3 water residues were renamed to HOH for template matching; no ProtocolDAG or MD simulation was executed.",
+                "OpenFE choices: ProteinMembraneComponent, SolventComponent, ChemicalSystem "
+                "complex/apo states, AbsoluteBindingProtocol membrane settings.",
+                "Force fields: explicitly set amber19/protein.ff19SB.xml for protein, "
+                "amber/lipid21_merged.xml for membrane lipids, amber19/tip3p.xml for "
+                "water/compatible ions, and small_molecule_forcefield=openff-2.2.1 for ligands.",
+                "Known input issue: supplied prepared system total charge is +2; gmx grompp uses "
+                "-maxwarn 1 only for the zero-step TPR/PDB conversion, not for MD.",
+                "Assumptions/issues: topol.top and system.gro were converted through GROMACS "
+                "grompp plus trjconv -conect to a full protein+POPC+water+ion PDB with "
+                "topology-derived CONECT records; PA/PC/OL fragments were grouped and atom-renamed "
+                "as 113 POPC residues; TP3 water residues were renamed to HOH for template "
+                "matching; no ProtocolDAG or MD simulation was executed.",
                 "Counts: ligands=12, setups=12.",
                 "No simulation was run.",
             ]

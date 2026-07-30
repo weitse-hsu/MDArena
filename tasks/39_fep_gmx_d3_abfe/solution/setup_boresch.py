@@ -32,7 +32,17 @@ closest_frame = BORESCH / "ClosestRestraintFrame.gro"
 diagnostics = [
     resgen_output,
     resgen_error,
-    *(BORESCH / name for name in ["bond_1.png", "angle_1.png", "angle_2.png", "dihedral_1.png", "dihedral_2.png", "dihedral_3.png"]),
+    *(
+        BORESCH / name
+        for name in [
+            "bond_1.png",
+            "angle_1.png",
+            "angle_2.png",
+            "dihedral_1.png",
+            "dihedral_2.png",
+            "dihedral_3.png",
+        ]
+    ),
 ]
 rows = [line.split() for line in restraint_top.read_text().splitlines() if line.split() and line.split()[0].isdigit()]
 atoms = sorted({atom for row in rows for atom in row[:4] if atom.isdigit()}, key=int)

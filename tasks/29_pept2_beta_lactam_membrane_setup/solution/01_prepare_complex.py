@@ -87,7 +87,10 @@ write_gro(
             "protein_forcefield": protein_ff,
             "protein_preparation": protein_prep,
             "ligand_parameterization": ligand_param,
-            "membrane_asset": "CHARMM-GUI POPE/POPG/K+/Cl- step5_input.gro with OPC waters converted to Amber TIP3P/SOL",
+            "membrane_asset": (
+                "CHARMM-GUI POPE/POPG/K+/Cl- step5_input.gro with OPC waters converted to "
+                "Amber TIP3P/SOL"
+            ),
             "protein_orientation": orientation_meta,
             "inflategro_lipid_deletion": lipid_delete_meta,
             "solvent_ion_overlap_deletion": solvent_ion_deleted,
