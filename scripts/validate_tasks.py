@@ -21,18 +21,31 @@ STDLIB_DIR = Path(sysconfig.get_paths()["stdlib"]).resolve()
 
 
 def _is_stdlib_module(name: str) -> bool:
-    """True if `name` resolves to a module shipped with the Python standard
-    library, on any Python version - unlike `sys.stdlib_module_names`
-    (3.10+ only), this doesn't require a version branch.
+    """True if `name` is a module shipped with the Python standard library.
+
+    Prefers `sys.stdlib_module_names` (3.10+), which is authoritative and
+    version-correct. The path-based fallback below is only for 3.9, and has to
+    account for modules that report no real file: `os`, `io`, `abc` and friends
+    are *frozen* into the interpreter from 3.11 on, so their `spec.origin` is
+    the literal string "frozen" rather than a path under the stdlib directory.
+    Treating that as third-party is how `import os` came to be reported as a
+    missing verifier dependency.
     """
     if name in sys.builtin_module_names:
         return True
+
+    stdlib_names = getattr(sys, "stdlib_module_names", None)
+    if stdlib_names is not None:
+        return name in stdlib_names
+
     try:
         spec = importlib.util.find_spec(name)
     except (ImportError, ValueError, ModuleNotFoundError):
         return False
     if spec is None or spec.origin is None:
         return False
+    if spec.origin in ("frozen", "built-in"):
+        return True
     try:
         origin = Path(spec.origin).resolve()
     except OSError:
