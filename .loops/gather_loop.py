@@ -277,7 +277,7 @@ placeholders for details that need confirmation.
 
 Source must be the actual file path checked. Filename must be the generic,
 neutral name the file should have in the future task input folder, such as
-trajectory.xtc, topology.tpr, structure.pdb, or config.mdp. In case you are 
+trajectory.xtc, topology.tpr, structure.pdb, or config.mdp. In case you are
 copying a topology file, make sure the directory structure is preserved as the
 topology file can internally import other files. The import files have to be
 consistent even after the copying. Keep this in mind. List only files the

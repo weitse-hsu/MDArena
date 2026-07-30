@@ -12,9 +12,10 @@ Trimmed from the original: MDP.write() is dropped (checks.py only ever
 reads/compares mdp files, never writes one), which also drops the `six`
 import - the only thing it was used for. Everything else (MDP.read(),
 compare_MDPs(), the numeric-value conversion, ParseError) is unchanged
-logic, copied from:
-https://github.com/weitse-hsu/ensemble_md/blob/efa903713432b2124e13bdf30614818ccf2c4729/ensemble_md/utils/gmx_parser.py  # noqa: E501
-https://github.com/weitse-hsu/ensemble_md/blob/efa903713432b2124e13bdf30614818ccf2c4729/ensemble_md/utils/utils.py  # noqa: E501
+logic, copied from https://github.com/weitse-hsu/ensemble_md at commit
+efa903713432b2124e13bdf30614818ccf2c4729, files:
+  ensemble_md/utils/gmx_parser.py
+  ensemble_md/utils/utils.py
 If ensemble_md's own parser changes in ways that matter here, this copy
 needs to be re-synced by hand - it will not pick up upstream fixes on its
 own.

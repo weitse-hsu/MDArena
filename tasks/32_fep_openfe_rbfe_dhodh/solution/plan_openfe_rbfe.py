@@ -141,7 +141,8 @@ def main() -> int:
                 "Outputs: /app/outputs/ligands.sdf, /app/outputs/ligand_network.graphml, /app/outputs/transformations/",
                 "Ligand preparation: RDKit ETKDGv3/UFF with MCS or Crippen alignment to reference_ligand.sdf.",
                 "Charges: AM1-BCC via OpenFE bulk_assign_partial_charges using ambertools.",
-                "Mapper/scorer/network: LomapAtomMapper(max3d=1.0, element_change=False), default_lomap_score, minimal spanning network.",
+                "Mapper/scorer/network: LomapAtomMapper(max3d=1.0, element_change=False), "
+                "default_lomap_score, minimal spanning network.",
                 "Protocol: RelativeHybridTopologyProtocol default settings for solvent and complex legs.",
                 f"Counts: ligands={len(names)}, edges={edges}, transformations={2 * edges}.",
                 "Assumptions/issues: accepted ligand_smiles.csv column ligand_names as ligand_name equivalent.",

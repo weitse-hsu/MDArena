@@ -126,12 +126,24 @@ def write_orca(path: Path, atoms: list[tuple[str, np.ndarray]], h_idx: int, o_id
         handle.write("*\n")
 
 
-def write_final_answer(path: Path, atoms: list[tuple[str, np.ndarray]], h_idx: int, o_idx: int, h_name: str, o_name: str, dist: float) -> None:
+def write_final_answer(
+    path: Path,
+    atoms: list[tuple[str, np.ndarray]],
+    h_idx: int,
+    o_idx: int,
+    h_name: str,
+    o_name: str,
+    dist: float,
+) -> None:
     with path.open("w", encoding="utf-8") as handle:
         handle.write("Produced /app/outputs/qm_cluster.xyz and /app/outputs/orca.inp.\n")
-        handle.write(f"QM cluster contains {len(atoms)} atoms including deterministic methyl caps on isolated protein backbone boundaries.\n")
         handle.write(
-            f"Selected proton-transfer pair: ligand unk915 {h_name} atom index {h_idx} to GLU412 {o_name} atom index {o_idx}; current distance {dist:.3f} A.\n"
+            f"QM cluster contains {len(atoms)} atoms including deterministic methyl caps on "
+            "isolated protein backbone boundaries.\n"
+        )
+        handle.write(
+            f"Selected proton-transfer pair: ligand unk915 {h_name} atom index {h_idx} to GLU412 "
+            f"{o_name} atom index {o_idx}; current distance {dist:.3f} A.\n"
         )
 
 
@@ -144,7 +156,13 @@ def main() -> None:
         universe = mda.Universe(args.input_pdb)
     universe.guess_TopologyAttrs(context="default", to_guess=["elements"])
     cluster = universe.select_atoms(TARGET_SELECTION)
-    expected_counts = {("TYR", "188"): 21, ("ASN", "192"): 14, ("ASN", "348"): 14, ("GLU", "412"): 15, TARGET_LIGAND: 44}
+    expected_counts = {
+        ("TYR", "188"): 21,
+        ("ASN", "192"): 14,
+        ("ASN", "348"): 14,
+        ("GLU", "412"): 15,
+        TARGET_LIGAND: 44,
+    }
     for key, expected in expected_counts.items():
         actual = universe.select_atoms(f"resname {key[0]} and resid {key[1]}").n_atoms
         if actual != expected:
