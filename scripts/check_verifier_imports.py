@@ -17,6 +17,12 @@ the platform genuinely matches production. See TODOS.md for the longer-term
 fix (moving numpy/MDAnalysis-heavy verifiers to a dedicated
 [verifier].environment_mode = "separate" image instead of resolving fresh at
 every verify call).
+
+Any failing import is retried once with `uvx --no-cache` before it is reported
+as a failure, because a partially-restored `uv` cache fails in a way that mimics
+a genuine dependency bug (a missing *compiled submodule* of an otherwise
+installed package). Only a failure that survives a from-scratch re-resolution is
+a real one.
 """
 
 from __future__ import annotations
@@ -38,13 +44,12 @@ def _with_flags(task_dir: Path) -> list[str]:
     return WITH_FLAG_RE.findall(test_sh.read_text(encoding="utf-8"))
 
 
-def _check_task(task_dir: Path) -> str | None:
-    """Return an error message if the task's checks.py fails to import, else None."""
-    checks_dir = task_dir / "tests" / "correctness"
-    if not (checks_dir / "checks.py").is_file():
-        return None
-
+def _import_attempt(
+    task_dir: Path, checks_dir: Path, *, no_cache: bool
+) -> subprocess.CompletedProcess[str]:
     cmd = ["uvx", "--from", "harbor-rewardkit==0.1.*"]
+    if no_cache:
+        cmd.append("--no-cache")
     for package in _with_flags(task_dir):
         cmd += ["--with", package]
     cmd += [
@@ -52,11 +57,42 @@ def _check_task(task_dir: Path) -> str | None:
         "-c",
         f"import sys; sys.path.insert(0, {str(checks_dir)!r}); import checks",
     ]
+    return subprocess.run(cmd, capture_output=True, text=True)
 
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        return f"{task_dir.name}: checks.py failed to import:\n{result.stderr.strip()}"
-    return None
+
+def _check_task(task_dir: Path) -> str | None:
+    """Return an error message if the task's checks.py fails to import, else None."""
+    checks_dir = task_dir / "tests" / "correctness"
+    if not (checks_dir / "checks.py").is_file():
+        return None
+
+    result = _import_attempt(task_dir, checks_dir, no_cache=False)
+    if result.returncode == 0:
+        return None
+
+    # A first-attempt failure is not yet a task problem. A partially-restored
+    # `uv` cache presents as a *missing compiled submodule* of an otherwise
+    # installed package (`No module named 'pandas._libs.pandas_parser'`), which
+    # is indistinguishable from a genuine dependency bug unless you re-resolve
+    # from scratch. So do exactly that before failing: if the same import
+    # succeeds with the cache bypassed, the packages this task declares are
+    # fine and the cache was the problem. See the `enable-cache: false` comment
+    # in .github/workflows/validate-tasks.yaml for how that got here.
+    retry = _import_attempt(task_dir, checks_dir, no_cache=True)
+    if retry.returncode == 0:
+        print(
+            f"[WARN] {task_dir.name}: checks.py failed to import against the "
+            f"existing uv cache but imported cleanly with --no-cache, so the "
+            f"cache - not this task - is at fault. First-attempt stderr:\n"
+            f"{result.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return None
+
+    return (
+        f"{task_dir.name}: checks.py failed to import (retried with --no-cache, "
+        f"still failing):\n{retry.stderr.strip()}"
+    )
 
 
 def main() -> int:
