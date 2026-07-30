@@ -201,6 +201,15 @@ This only checks structure and cross-references - it does not run the
 verifier or grade anything. Unit tests for the validator itself live in
 `tests/test_validate_tasks.py`.
 
+CI runs the validator on Python 3.11. Some of its checks are sensitive to the
+interpreter version - which stdlib modules are frozen changed in 3.11, for
+instance - so if a local run disagrees with CI, re-run it on 3.11 before
+digging further:
+
+```bash
+uv run --no-project --python 3.11 python scripts/validate_tasks.py
+```
+
 ## Debugging a Task Run
 
 To inspect a run after the fact, keep its container alive instead of letting

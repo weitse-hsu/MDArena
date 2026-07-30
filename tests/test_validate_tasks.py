@@ -1,6 +1,7 @@
 """Unit tests for scripts/validate_tasks.py."""
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -415,6 +416,42 @@ def test_undeclared_verifier_import_is_reported(tasks_dir: Path) -> None:
 def test_stdlib_verifier_imports_are_not_reported(tasks_dir: Path) -> None:
     task_dir = _make_minimal_task(tasks_dir)
     _write_verifier(task_dir, "import json\nimport re\nfrom pathlib import Path")
+    assert _dependency_errors(task_dir) == []
+
+
+# `os`, `io`, `abc` and `stat` are frozen into the interpreter from Python 3.11
+# on, so they report spec.origin == "frozen" instead of a path under the stdlib
+# directory. They must still count as stdlib.
+FROZEN_FROM_311 = ("os", "io", "abc", "stat", "codecs", "posixpath")
+
+
+@pytest.mark.parametrize(
+    "module", (*FROZEN_FROM_311, "sys", "json", "re", "pathlib", "subprocess", "hashlib")
+)
+def test_stdlib_modules_are_recognized(module: str) -> None:
+    assert validate_tasks._is_stdlib_module(module)
+
+
+@pytest.mark.parametrize("module", ("numpy", "MDAnalysis", "yaml", "definitely_not_stdlib"))
+def test_non_stdlib_modules_are_not_recognized(module: str) -> None:
+    assert not validate_tasks._is_stdlib_module(module)
+
+
+@pytest.mark.parametrize("module", (*FROZEN_FROM_311, "json", "re"))
+def test_stdlib_detection_fallback_handles_frozen_modules(module: str, monkeypatch) -> None:
+    """Exercise the pre-3.10 path, which cannot consult
+    `sys.stdlib_module_names` and so has to recognize frozen modules by origin.
+    """
+    monkeypatch.delattr(sys, "stdlib_module_names", raising=False)
+    assert validate_tasks._is_stdlib_module(module)
+
+
+def test_frozen_stdlib_import_is_not_reported_as_a_dependency(tasks_dir: Path) -> None:
+    """The end-to-end shape of the bug: `import os` in a verifier was reported
+    as a missing --with package on Python 3.11, failing CI while passing on 3.9.
+    """
+    task_dir = _make_minimal_task(tasks_dir)
+    _write_verifier(task_dir, "import os\nimport io\nimport stat")
     assert _dependency_errors(task_dir) == []
 
 
