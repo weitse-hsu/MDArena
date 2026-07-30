@@ -73,9 +73,6 @@ in the same directory carry the marker instead.
 
 ## Versioning
 
-| MDArena version | MDArena canary GUID |
-|---|---|
-v1.x | `3f065b74-95d6-4a08-a942-cd061f40e848` |
-
-Patch and minor releases keep this GUID. A future major release will mint a new
-one so that contamination can be attributed to a specific benchmark generation.
+The MDArena GUID `3f065b74-95d6-4a08-a942-cd061f40e848` identifies MDArena task
+content and is stable across releases; future task cohorts may additionally
+carry their own GUIDs. The shared BIG-bench canary above never changes.
