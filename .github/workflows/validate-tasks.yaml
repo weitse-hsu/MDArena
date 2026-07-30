@@ -12,9 +12,15 @@ jobs:
 
     steps:
 
+      # Deliberately no `lfs: true`. Neither script below reads the *contents*
+      # of an LFS-tracked file - the validator only reads task.toml,
+      # judge.toml, instruction.md, test.sh and checks.py (none LFS-tracked)
+      # and otherwise just tests for existence, which LFS pointer files
+      # satisfy; the golden check only imports checks.py, and no checks.py
+      # reads a fixture at import time. Fetching LFS here burned ~800 MB of
+      # billable LFS bandwidth per run (twice per push, via push +
+      # pull_request) for no benefit.
       - uses: actions/checkout@v4
-        with:
-          lfs: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
