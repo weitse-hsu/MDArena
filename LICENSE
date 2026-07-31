@@ -19,3 +19,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+THIRD-PARTY MATERIAL
+
+The above licence applies to MDArena's own material, to the extent the
+copyright holder holds rights in it.
+
+MDArena redistributes third-party scientific data — force fields, parameter
+sets, ligand structures, and coordinates derived from the Protein Data Bank —
+which remain governed by their own upstream licences and carry their own
+citation requests. These are recorded in DATA_PROVENANCE.md. Nothing in this
+licence grants rights in that material beyond what its upstream terms allow.
