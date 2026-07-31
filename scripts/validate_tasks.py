@@ -104,7 +104,16 @@ REQUIRED_METADATA_KEYS = ("difficulty", "category", "task_id")
 
 APP_PATH_RE = re.compile(r"/app/(inputs|outputs)/([^\s`\"')]+)")
 FINAL_ANSWER_RE = re.compile(r"/app/final_answer\.txt")
-EXPECTED_OUTPUT_REF_RE = re.compile(r'"expected_outputs"\s*/\s*"([^"]+)"')
+# checks.py names reference files two ways, and both have to be caught:
+#   pathlib joins  - "expected_outputs" / "rmsd.csv"
+#   string paths   - "/tests/correctness/expected_outputs/rmsd.csv"
+# The original pattern matched only the first, so most references went
+# unchecked; a task could ship a checks.py pointing at a reference file that
+# was never committed and validation would still pass.
+EXPECTED_OUTPUT_REF_RE = re.compile(
+    r'"expected_outputs"\s*/\s*"([^"]+)"'  # pathlib join
+    r"|expected_outputs/([^\"'\s)]+)"  # embedded in a string path
+)
 WITH_FLAG_RE = re.compile(r"--with[= ][\"']?([A-Za-z0-9_.\-]+)")
 
 # rewardkit's own isolated `uvx` environment only ever has rewardkit's own
@@ -444,12 +453,26 @@ def _validate_cross_references(
     if checks_path.exists():
         checks_text = checks_path.read_text(encoding="utf-8")
         expected_dir = task_dir / "tests" / "correctness" / "expected_outputs"
-        for name in EXPECTED_OUTPUT_REF_RE.findall(checks_text):
-            if not (expected_dir / name).exists():
-                errors.append(
-                    f"{task_dir.name}: checks.py references expected_outputs/{name} "
-                    f"but that file does not exist"
-                )
+        # A task whose inputs are declared in external_inputs.toml cannot
+        # produce its reference outputs either, so its expected_outputs/ is
+        # allowed to be absent for as long as the inputs are.
+        if not external:
+            tracked = _git_tracked_names(str(expected_dir))
+            for pathlib_join, string_path in EXPECTED_OUTPUT_REF_RE.findall(checks_text):
+                name = pathlib_join or string_path
+                if tracked is not None:
+                    missing = not _covers(tracked, name)
+                    reason = "is not tracked in git"
+                else:
+                    # Not a git work tree (an unpacked source tarball, or the
+                    # unit tests' fixtures) - fall back to plain existence.
+                    missing = not (expected_dir / name).exists()
+                    reason = "does not exist"
+                if missing:
+                    errors.append(
+                        f"{task_dir.name}: checks.py references "
+                        f"expected_outputs/{name} but that file {reason}"
+                    )
 
     return errors
 
