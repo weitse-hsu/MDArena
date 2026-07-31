@@ -194,9 +194,7 @@ It checks, per task:
   matched, not required to exist literally). Being tracked matters, not merely
   existing: a file that sits on your disk but was never committed passes locally
   and then fails in CI, which is exactly the trap this check closes. A reference
-  to a directory is satisfied when git tracks at least one file inside it. Note
-  that Git LFS *pointer* files count as tracked, so this check never needs the
-  LFS objects themselves to be downloaded.
+  to a directory is satisfied when git tracks at least one file inside it.
 - any input that genuinely cannot be committed must be declared in
   `scripts/external_inputs.toml`, with a note saying where to obtain it. Treat
   every entry there as temporary: the validator errors if a declared file later
@@ -314,20 +312,22 @@ on files outside `/app`, `/tests`, and `/logs/verifier`.
 
 ## Large Files
 
-Keep large inputs as small as scientifically possible. Trajectories and run
-input files should continue to use Git LFS when appropriate; `.gitattributes`
-already tracks `.xtc`, `.trr`, and `.tpr`.
+Keep large inputs as small as scientifically possible. **MDArena does not use
+Git LFS** - inputs are committed directly, so every megabyte you add is paid for
+by every clone, every CI run, and every contributor.
 
-Two hard limits worth knowing before you add a big input:
+Here are a few tips about shrinking an input before you commit it.
+- **Include only the atoms required by the task.** Remove solvent, ions, membranes, or unrelated chains unless they are scientifically necessary.
+- **Include only the required trajectory frames.** Extract a short representative segment (e.g., via truncation) or a small set of frames (e.g., via subsampling) rather than committing the complete production trajectory. 
+- **Use an appropriate compressed format.** Prefer formats such as XTC over uncompressed trajectory formats when full coordinate precision is unnecessary.
+- **Reduce trajectory precision where appropriate.** Do not preserve more decimal precision than the verifier or analysis requires.
+- **Avoid duplicate representations.** Do not commit the same system in several formats unless each file is explicitly needed.
+- **Remove unused metadata and intermediate files.** Logs, checkpoints, temporary outputs, and software-generated backup files should not be included as task inputs.
+- **Generate large derived files during setup when practical.** When an input can be reproduced quickly and deterministically from a smaller source file, commit the source and generation script instead.
+- **Use the smallest scientifically valid example.** A reduced system or shorter trajectory is preferable when it still tests the intended capability.
+- **Test from a fresh clone.** Confirm that the task and verifier work without relying on large files that exist only in your local working directory.
 
-- A single LFS object cannot exceed 2 GiB. Tasks 22, 28, and 31 each reference a
-  ~5 GB trajectory that therefore is not in the repo at all; those are declared
-  in `scripts/external_inputs.toml` and are being reworked onto smaller inputs.
-- LFS storage and bandwidth are billed, and *every* clone that runs
-  `git lfs pull` draws on the repository's bandwidth budget. Prefer trimming a
-  trajectory (fewer frames, stripped waters, lower precision) over adding
-  hundreds of MB. CI deliberately does not fetch LFS objects - see the comment
-  in `.github/workflows/validate-tasks.yaml`.
+Any reduction must preserve the scientific behaviour being tested. Do not shrink an input merely to reduce its size if doing so changes the intended task or makes the verifier unrepresentative. If a task genuinely requires large input files, please discuss this with the maintainers before adding them to the repository.
 
 ## Style
 
