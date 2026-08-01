@@ -357,6 +357,7 @@ def run_review_pass(
     model: str,
     threshold: float,
     command: list[str] | None = None,
+    billing: str = review_trials.DEFAULT_BILLING,
 ) -> None:
     """Audit passing trials for fabricated output and print a shortlist.
 
@@ -367,6 +368,8 @@ def run_review_pass(
     """
     print(f"\nReviewing {len(trials)} trial(s) scoring >= {threshold}, one call each.")
     print(f"Model call: {review_trials.command_line(model, command=command)}")
+    if command is None:
+        print(f"Billing:    {review_trials.claude_auth_summary(billing) or 'could not be determined'}")
     if not trials:
         print("  none to review")
         return
@@ -379,7 +382,7 @@ def run_review_pass(
         if document is None:
             errors.append((label, "no readable trajectory"))
             continue
-        result = review_trials.review_trial(task_name, document, model=model, command=command)
+        result = review_trials.review_trial(task_name, document, model=model, command=command, billing=billing)
         total += result["usage"]
         if result["error"]:
             errors.append((label, result["error"]))
@@ -466,6 +469,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Only review trials whose mean reward is at least this (default 1.0).",
     )
     parser.add_argument("--review-model", default=review_trials.DEFAULT_MODEL, help="Model used by --review.")
+    parser.add_argument(
+        "--review-billing",
+        choices=review_trials.BILLING_CHOICES,
+        default=review_trials.DEFAULT_BILLING,
+        help="Which credential --review may use: 'subscription' (default) or 'api' for metered billing. "
+        "See scripts/review_trials.py --help.",
+    )
     parser.add_argument(
         "--review-command",
         help="Review with another CLI instead of `claude`, e.g. --review-command 'llm -m {model}'. "
@@ -566,6 +576,7 @@ def main(argv: list[str] | None = None) -> int:
             model=args.review_model,
             threshold=args.review_threshold,
             command=shlex.split(args.review_command) if args.review_command else None,
+            billing=args.review_billing,
         )
 
     if findings:
