@@ -189,6 +189,13 @@ It checks, per task:
 - all required files listed above are present, and `environment/inputs/` is non-empty.
 - `task.toml` has the required `[task]`, `[metadata]`, `[verifier]`, `[agent]`,
   and `[environment]` fields, and `[metadata].task_id` matches the folder name.
+- `[environment]` uses no field Harbor has deprecated: `network_mode` rather
+  than `allow_internet`, `memory_mb`/`storage_mb` rather than
+  `memory`/`storage`. Harbor still accepts the old spellings, migrating them
+  silently behind a `DeprecationWarning` you will never see in a run's output,
+  so this check is the only thing that catches them. Note the v0.1 task files
+  all use `allow_internet`, which makes copying a `task.toml` from an older
+  clone the likely way it reappears.
 - every `/app/inputs/...` path referenced in `instruction.md` is **tracked in
   git** under `environment/inputs/` (glob patterns like `dhdl.coul.*.xvg` are
   matched, not required to exist literally). Being tracked matters, not merely

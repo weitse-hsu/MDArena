@@ -338,6 +338,49 @@ def test_non_numeric_timeout_is_reported(tasks_dir: Path) -> None:
     assert any("[verifier].timeout_sec must be numeric" in e for e in errors)
 
 
+def test_deprecated_allow_internet_is_reported(tasks_dir: Path) -> None:
+    """The spelling v0.1 used everywhere, so a copy from an older clone is how
+    it comes back. Harbor accepts it silently, so nothing else would notice.
+    """
+    task_dir = _make_minimal_task(tasks_dir)
+    toml_path = task_dir / "task.toml"
+    toml_path.write_text(
+        toml_path.read_text().replace('network_mode = "public"', "allow_internet = true")
+    )
+    errors = validate_tasks._validate_task(task_dir)
+    assert any("allow_internet" in e and "deprecated" in e for e in errors)
+
+
+def test_deprecated_key_error_names_its_replacement(tasks_dir: Path) -> None:
+    task_dir = _make_minimal_task(tasks_dir)
+    toml_path = task_dir / "task.toml"
+    toml_path.write_text(
+        toml_path.read_text().replace('network_mode = "public"', "allow_internet = true")
+    )
+    (error,) = [e for e in validate_tasks._validate_task(task_dir) if "allow_internet" in e]
+    assert "network_mode" in error
+
+
+@pytest.mark.parametrize(
+    ("deprecated", "replacement"),
+    [("memory", "memory_mb"), ("storage", "storage_mb")],
+)
+def test_other_deprecated_resource_keys_are_reported(
+    tasks_dir: Path, deprecated: str, replacement: str
+) -> None:
+    task_dir = _make_minimal_task(tasks_dir)
+    toml_path = task_dir / "task.toml"
+    toml_path.write_text(toml_path.read_text() + f'\n{deprecated} = "8G"\n')
+    errors = validate_tasks._validate_task(task_dir)
+    assert any(deprecated in e and replacement in e and "deprecated" in e for e in errors)
+
+
+def test_current_environment_spelling_is_accepted(tasks_dir: Path) -> None:
+    """Guards against the check firing on the spelling it is meant to enforce."""
+    task_dir = _make_minimal_task(tasks_dir)
+    assert not [e for e in validate_tasks._validate_task(task_dir) if "deprecated" in e]
+
+
 def test_artifact_not_mentioned_in_instruction_is_reported(tasks_dir: Path) -> None:
     task_dir = _make_minimal_task(tasks_dir)
     toml_path = task_dir / "task.toml"
