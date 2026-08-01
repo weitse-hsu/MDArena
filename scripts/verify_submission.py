@@ -436,7 +436,7 @@ def version_mismatch_hint(
     lines = [
         f"Every trial differs from {version}, not just some. That usually means the run used a",
         "different dataset version rather than edited tasks - selective edits would leave most",
-        "digests intact. Check DATASET_VERSIONS.md for which release these runs match.",
+        "digests intact. See SUBMITTING.md for how to tell the two apart.",
     ]
     others = [tag for tag in available_tags(manifest_dir) if tag != version]
     if others:
