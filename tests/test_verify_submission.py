@@ -436,3 +436,109 @@ def test_reward_is_averaged_across_dimensions(tmp_path: Path) -> None:
     assert verify_submission.reward_of({"verifier_result": {"rewards": {"correctness": 1.0, "process": 0.0}}}) == 0.5
     assert verify_submission.reward_of({"verifier_result": None}) is None
     assert verify_submission.reward_of({}) is None
+
+
+# --------------------------------------------------------------------------
+# Telling a wrong-version run from an edited one
+#
+# Both produce the same FAIL and have opposite remedies: one means re-run or
+# pass a different --tag, the other invalidates the results outright. The
+# submitter cannot act on the verdict without knowing which.
+# --------------------------------------------------------------------------
+
+
+def _mismatch(*trials: str) -> list:
+    return [verify_submission.Finding(t, "task-digest", "differs") for t in trials]
+
+
+def test_all_trials_differing_points_at_the_version(tmp_path: Path) -> None:
+    hint = verify_submission.version_mismatch_hint(_mismatch("a", "b", "c"), 3, "v0.1", tmp_path)
+    assert hint is not None
+    assert "different dataset version" in hint
+
+
+def test_only_some_trials_differing_stays_silent(tmp_path: Path) -> None:
+    """A subset mismatching is the signature of selective edits, and telling
+    that submitter to check --tag would send them somewhere useless.
+    """
+    assert verify_submission.version_mismatch_hint(_mismatch("a", "b"), 3, "v0.1", tmp_path) is None
+
+
+def test_a_single_failing_trial_is_not_enough_to_infer_anything(tmp_path: Path) -> None:
+    """One-of-one is 100% mismatched but carries no signal about which cause."""
+    assert verify_submission.version_mismatch_hint(_mismatch("a"), 1, "v0.1", tmp_path) is None
+
+
+def test_other_findings_do_not_count_toward_the_signal(tmp_path: Path) -> None:
+    """Only digest mismatches say anything about which release ran; a disabled
+    verifier on every trial must not be read as a version mismatch.
+    """
+    findings = [verify_submission.Finding(t, "verifier-disabled", "off") for t in ("a", "b", "c")]
+    assert verify_submission.version_mismatch_hint(findings, 3, "v0.1", tmp_path) is None
+
+
+def test_other_releases_are_offered_as_candidates(tmp_path: Path) -> None:
+    write_manifest(tmp_path, tag="v0.1")
+    write_manifest(tmp_path, tag="v0.2")
+    hint = verify_submission.version_mismatch_hint(_mismatch("a", "b"), 2, "v0.1", tmp_path / "task_digests")
+    assert "v0.2" in hint.split("available to check against:")[1]
+
+
+def test_the_hint_reaches_the_submitter(tmp_path: Path, capsys) -> None:
+    lock = trial_lock(task={"name": TASK, "type": "local", "digest": "sha256:" + "f" * 64})
+    assert run(tmp_path, lock=lock, n_trials=2) == 1
+    assert "different dataset version" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# Counting the right subjects
+# --------------------------------------------------------------------------
+
+
+def test_task_scoped_findings_do_not_inflate_the_trial_count(tmp_path: Path, capsys) -> None:
+    """`trial-count` findings name a task, every other check names a trial, so
+    counting distinct subjects across all findings unions two kinds of name -
+    which reported "100 of 50 trial(s)" once --min-trials was in play.
+    """
+    lock = trial_lock(task={"name": TASK, "type": "local", "digest": "sha256:" + "f" * 64})
+    assert run(tmp_path, "--min-trials", "5", lock=lock, n_trials=2) == 1
+    out = capsys.readouterr().out
+    assert "FAIL: 2 of 2 trial(s)" in out
+    assert "of 2 trial(s) were not produced" in out
+
+
+def test_a_replicate_shortfall_alone_does_not_impugn_any_trial(tmp_path: Path, capsys) -> None:
+    """With clean digests and only too few replicates, no individual trial is in
+    doubt - saying "0 of 1 trial(s) were not produced with v0.1" would be wrong.
+    """
+    assert run(tmp_path, "--min-trials", "5") == 1
+    out = capsys.readouterr().out
+    assert "does not meet the requirements" in out
+    assert "trial(s) were not produced" not in out
+
+
+# --------------------------------------------------------------------------
+# Naming what the summary only counts
+# --------------------------------------------------------------------------
+
+
+def test_unscored_trials_can_be_listed(tmp_path: Path, capsys) -> None:
+    assert run(tmp_path, "--verbose", rewards=None) == 0
+    out = capsys.readouterr().out
+    assert "1 produced none:" in out
+    assert f"{TASK}__t0" in out
+
+
+def test_unscored_trials_are_advertised_as_listable(tmp_path: Path, capsys) -> None:
+    """A bare count invites "which ones?" with no way to ask."""
+    assert run(tmp_path, rewards=None) == 0
+    assert "--verbose to list them" in capsys.readouterr().out
+
+
+def test_lookup_trials_can_be_named_without_failing_the_run(tmp_path: Path, capsys) -> None:
+    """Seeing which trial used to require --strict-lookups, which also makes it
+    fatal - so the only way to look was to fail the submission.
+    """
+    doc = trajectory({"tool_calls": [{"arguments": {"url": PLUMED_URL}}]})
+    assert run(tmp_path, "--verbose", trajectory_doc=doc) == 0
+    assert f"{TASK}__t0" in capsys.readouterr().out

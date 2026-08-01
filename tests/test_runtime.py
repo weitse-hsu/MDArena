@@ -86,6 +86,28 @@ def test_elapsed_is_reported_on_stderr_so_piped_reports_stay_clean(capsys) -> No
     assert captured.out == ""
 
 
+def test_help_does_not_get_a_duration_appended(capsys) -> None:
+    """argparse leaves via SystemExit for --help; nothing ran, and the footer
+    would land at the bottom of the help text as if it were part of it.
+    """
+
+    def show_help() -> int:
+        print("usage: ...")
+        raise SystemExit(0)
+
+    with pytest.raises(SystemExit):
+        _runtime.timed(show_help)
+    assert "Time elapsed" not in capsys.readouterr().err
+
+
+def test_an_ordinary_failing_run_is_still_timed(capsys) -> None:
+    """A non-zero *return* is a run that happened and failed - unlike SystemExit,
+    which here means argparse bailed before the work started.
+    """
+    assert _runtime.timed(lambda: 1) == 1
+    assert "Time elapsed" in capsys.readouterr().err
+
+
 def test_elapsed_is_reported_even_when_the_script_raises(capsys) -> None:
     """A crash or an interrupt is exactly when 'how long had it been running'
     is worth knowing, so the timer must not depend on a clean return.

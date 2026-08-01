@@ -52,23 +52,36 @@ def format_time(t, simple=False):
     return t_str
 
 
+def _report_elapsed(start: float) -> None:
+    # Flush first: piped to a file, stdout is block-buffered while stderr is
+    # not, so without this the footer overtakes the report it belongs under.
+    sys.stdout.flush()
+    print(f"\nTime elapsed: {format_time(time.monotonic() - start)}", file=sys.stderr)
+
+
 def timed(main: Callable[..., int], *args: object) -> int:
     """Run a script's `main` and report how long it took.
 
     Wrapping the call rather than instrumenting each `return` is what makes the
     timing trustworthy: these scripts exit from a dozen places, and a timer
     added at each one is a timer that will eventually be forgotten at a new one.
-    The `finally` also means a run that crashes or is interrupted still says how
-    long it had been going - which is exactly when a maintainer wants to know.
+    A crash or an interrupt still reports - that is exactly when a maintainer
+    wants to know how long it had been going.
+
+    `SystemExit` is the exception: argparse leaves that way for `--help` and for
+    a bad argument, and in both cases nothing ran. Timing a run that did not
+    happen is noise, and on `--help` it appends a duration to the help text.
 
     Timing is wall-clock and measured here, so it covers the whole run including
     subprocesses, and stays meaningful for scripts that call no model at all.
     """
     start = time.monotonic()
     try:
-        return main(*args)
-    finally:
-        # Flush first: piped to a file, stdout is block-buffered while stderr is
-        # not, so without this the footer overtakes the report it belongs under.
-        sys.stdout.flush()
-        print(f"\nTime elapsed: {format_time(time.monotonic() - start)}", file=sys.stderr)
+        result = main(*args)
+    except SystemExit:
+        raise
+    except BaseException:
+        _report_elapsed(start)
+        raise
+    _report_elapsed(start)
+    return result
