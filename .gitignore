@@ -117,3 +117,8 @@ tasks/20_fep_abfe_dhdl_analysis/environment/inputs/
 tasks/19_traj_ana_open/environment/inputs/
 tasks/19_traj_ana_open/tests/correctness/expected_outputs/
 tasks/39_fep_gmx_d3_abfe/environment/inputs/
+
+# Task-authoring pipeline - maintainer tooling, deliberately untracked.
+# Lives on maintainers' machines only; see MDArena-dev for v0.2 authoring.
+.loops/
+task_tracker.py
