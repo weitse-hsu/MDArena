@@ -22,6 +22,32 @@ Check against the release you ran with `--tag`. With one release published the
 flag is optional, but naming it explicitly is better practice - it stops a
 future release from silently changing what your results are compared to.
 
+### Cutting a release (maintainers)
+
+Each manifest is generated from the tagged task content by
+`scripts/generate_task_digests.py`, which needs Harbor - it calls Harbor's own
+packager so the digests are the ones Harbor will write into `lock.json`, rather
+than a reimplementation that could drift:
+
+```bash
+uv run --with harbor python scripts/generate_task_digests.py \
+    --version v0.2 --published 2026-11-01
+```
+
+That writes `scripts/task_digests/v0.2.toml`. Commit it with the content it
+describes, in the commit you tag - a manifest that lands later describes a tree
+nobody ran. Never edit one by hand: the digests are content hashes, so a
+hand-edited value silently excuses the very difference it was meant to catch.
+
+`--published` records the date the release became publicly reachable. The
+checker uses it to explain, rather than merely report, mediation findings for
+runs made before the benchmark was reachable at all. The Harbor version is
+recorded too, so a submission produced by a Harbor whose digest algorithm has
+moved on can be identified instead of failing as a mismatch nobody can explain.
+
+Regenerate whenever task content changes. A task edited between releases is
+*supposed* to hash differently - that is the mechanism working, not a fault.
+
 ## Producing a submission
 
 Run with the network-mediation overlay, so a browsing-enabled agent cannot look
