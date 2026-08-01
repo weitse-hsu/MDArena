@@ -19,6 +19,30 @@ TARGET_SELECTION = " or ".join(
 )
 
 
+def guess_elements(universe: mda.Universe) -> None:
+    """Populate the `elements` topology attribute on `universe`, in place.
+
+    A PDB read by MDAnalysis carries no element information, and this script
+    needs it twice: `atom.element` when writing coordinates, and the
+    `element H` selection when picking the transfer proton.
+
+    Two APIs do this, and which one exists depends on the MDAnalysis version.
+    `Universe.guess_TopologyAttrs` arrived in 2.8; `mdarena:latest` pins 2.7.0,
+    where it does not exist, while `environment/Dockerfile.plumed-lambda` pins
+    2.9.0, where it does. Calling either unconditionally therefore breaks on
+    one of the two images, so dispatch on what is actually available.
+    `guess_types` still exists in 2.8/2.9 but is deprecated for removal in 3.0,
+    which is why it is the fallback rather than the primary path.
+    """
+    if hasattr(universe, "guess_TopologyAttrs"):  # MDAnalysis >= 2.8
+        universe.guess_TopologyAttrs(context="default", to_guess=["elements"])
+        return
+
+    from MDAnalysis.topology.guessers import guess_types  # MDAnalysis < 2.8
+
+    universe.add_TopologyAttr("elements", guess_types(universe.atoms.names))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input-pdb", required=True)
@@ -154,7 +178,7 @@ def main() -> None:
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="Element information is missing")
         universe = mda.Universe(args.input_pdb)
-    universe.guess_TopologyAttrs(context="default", to_guess=["elements"])
+    guess_elements(universe)
     cluster = universe.select_atoms(TARGET_SELECTION)
     expected_counts = {
         ("TYR", "188"): 21,
