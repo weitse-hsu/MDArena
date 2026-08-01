@@ -404,6 +404,62 @@ def test_a_non_json_envelope_is_reported_not_parsed_as_a_verdict() -> None:
     assert reply is None and usage is None and "JSON envelope" in error
 
 
+def test_a_judge_may_report_its_own_usage() -> None:
+    """What lets a third-party judge appear in the run total rather than as an
+    unmeasured blank.
+    """
+    reply = json.dumps(
+        {
+            "suspicious": False,
+            "reason": "computed",
+            "usage": {"input_tokens": 9, "output_tokens": 700, "cached_tokens": 12, "cost_usd": 0.004},
+        }
+    )
+    usage = review_trials.parse_judge_usage(reply)
+    assert (usage.calls, usage.input_tokens, usage.output_tokens, usage.cached_tokens) == (1, 9, 700, 12)
+    assert usage.cost_usd == pytest.approx(0.004)
+
+
+def test_a_judge_that_reports_no_usage_still_counts_as_a_call() -> None:
+    """Recording it as zeros would render as a free call; the point is that the
+    size is unknown, not nil.
+    """
+    usage = review_trials.parse_judge_usage('{"suspicious": true, "reason": "r"}')
+    assert usage.calls == 1
+    assert (usage.input_tokens, usage.cost_usd) == (0, None)
+    assert "no token counts or cost" in usage.render()
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '{"suspicious": true, "reason": "r", "usage": "not an object"}',
+        '{"suspicious": true, "reason": "r", "usage": {"input_tokens": "lots"}}',
+        '{"suspicious": true, "reason": "r", "usage": {"cost_usd": null}}',
+        "no json at all",
+    ],
+)
+def test_malformed_usage_costs_that_figure_not_the_review(reply: str) -> None:
+    """This is another program's stdout; a bad field must not take down a review
+    whose verdict parsed perfectly well.
+    """
+    assert review_trials.parse_judge_usage(reply).calls == 1
+
+
+def test_reported_usage_reaches_the_caller(monkeypatch) -> None:
+    """parse_judge_usage is inert unless ask_judge actually consults it."""
+
+    class Result:
+        returncode = 0
+        stdout = '{"suspicious": false, "reason": "ok", "usage": {"output_tokens": 42, "cost_usd": 0.01}}'
+        stderr = ""
+
+    monkeypatch.setattr(review_trials.subprocess, "run", lambda argv, **kw: Result())
+    _reply, usage, error = review_trials.ask_judge("p", model="m", timeout=1, command=["my-judge"])
+    assert error is None
+    assert usage.output_tokens == 42 and usage.cost_usd == pytest.approx(0.01)
+
+
 def test_usage_totals_across_trials() -> None:
     total = review_trials.Usage(1, 10, 2, 5, 0.01) + review_trials.Usage(1, 20, 3, 0, 0.02)
     assert (total.calls, total.input_tokens, total.output_tokens, total.cached_tokens) == (2, 30, 5, 5)
