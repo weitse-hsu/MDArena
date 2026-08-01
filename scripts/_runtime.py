@@ -6,24 +6,50 @@ point; the leading underscore marks this one as not being one.
 
 from __future__ import annotations
 
+import datetime
 import sys
 import time
 from typing import Callable
 
 
-def format_duration(seconds: float) -> str:
-    """Elapsed time, in whichever unit a reader can hold in their head.
-
-    A validation sweep or a review pass runs to tens of minutes, and "2437.1s"
-    is a number nobody converts correctly at a glance.
+def format_time(t, simple=False):
     """
-    if seconds < 60:
-        return f"{seconds:.1f}s"
-    minutes, remainder = divmod(int(seconds), 60)
-    if minutes < 60:
-        return f"{minutes}m {remainder:02d}s"
-    hours, minutes = divmod(minutes, 60)
-    return f"{hours}h {minutes:02d}m"
+    Converts time in seconds to a more readable format.
+
+    Parameters
+    ----------
+    t : float
+        The time in seconds.
+    simple : bool
+        Whether to use a simpler format, i.e. "A d B h C m D s". Default is False.
+
+    Returns
+    -------
+    t_str : str
+        A string representing the time duration in a format of "X hour(s) Y minute(s) Z second(s)", adjusting the units
+        as necessary based on the input duration, e.g., 1 hour(s) 0 minute(s) 0 second(s) for 3600 seconds and
+        15 minute(s) 30 second(s) for 930 seconds.
+    """
+    hh_mm_ss = str(datetime.timedelta(seconds=t)).split(":")
+
+    if "day" in hh_mm_ss[0]:
+        # hh_mm_ss[0] will contain "day" and cannot be converted to float
+        hh, mm, ss = hh_mm_ss[0], float(hh_mm_ss[1]), float(hh_mm_ss[2])
+        t_str = f"{hh} hour(s) {mm:.0f} minute(s) {ss:.0f} second(s)"
+    else:
+        hh, mm, ss = float(hh_mm_ss[0]), float(hh_mm_ss[1]), float(hh_mm_ss[2])
+        if hh == 0:
+            if mm == 0:
+                t_str = f"{ss:.1f} second(s)"
+            else:
+                t_str = f"{mm:.0f} minute(s) {ss:.0f} second(s)"
+        else:
+            t_str = f"{hh:.0f} hour(s) {mm:.0f} minute(s) {ss:.0f} second(s)"
+
+    if simple:
+        t_str = t_str.replace(" day(s) ", " d ").replace(" hour(s) ", " h ").replace(" minute(s) ", " m ").replace(" second(s)", " s")  # noqa: E501
+
+    return t_str
 
 
 def timed(main: Callable[..., int], *args: object) -> int:
@@ -45,4 +71,4 @@ def timed(main: Callable[..., int], *args: object) -> int:
         # Flush first: piped to a file, stdout is block-buffered while stderr is
         # not, so without this the footer overtakes the report it belongs under.
         sys.stdout.flush()
-        print(f"\nElapsed: {format_duration(time.monotonic() - start)}", file=sys.stderr)
+        print(f"\nTime elapsed: {format_time(time.monotonic() - start)}", file=sys.stderr)

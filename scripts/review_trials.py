@@ -47,7 +47,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from _runtime import format_duration, timed
+from _runtime import format_time, timed
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_DIR = ROOT / "tasks"
@@ -182,6 +182,13 @@ class Usage:
     table: prices change, a stale table would misreport silently, and only the
     vendor knows what tier a given call was billed at. A judge that reports no
     cost leaves this None, which prints as "not reported" rather than as zero.
+
+    Note that `claude` reports cost at API rates whichever credential it used.
+    If it authenticated with a Claude subscription rather than an API key, the
+    figure is what the tokens *would* have cost, not a charge - so read it as a
+    measure of how much work a review pass is, and check `claude auth status`
+    before treating a total as a bill. Elapsed time is measured here and is
+    always real.
     """
 
     calls: int = 0
@@ -211,7 +218,10 @@ class Usage:
         """
         if not self.calls:
             return "no calls made"
-        head = f"{self.calls} call(s) in {format_duration(self.seconds)}"
+        # `simple` here but not in the standalone footer: this is one clause of
+        # several on a line that also carries tokens and cost, so "12.3 s" keeps
+        # the eye moving where "12.3 second(s)" would not.
+        head = f"{self.calls} call(s) in {format_time(self.seconds, simple=True)}"
         if not (self.input_tokens or self.output_tokens or self.cached_tokens) and self.cost_usd is None:
             return f"{head}; this judge reports no token counts or cost"
         parts = [f"{head}, {self.input_tokens:,} in + {self.output_tokens:,} out tokens"]

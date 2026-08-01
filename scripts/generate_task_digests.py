@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import sys
 from pathlib import Path
+from _runtime import timed
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_DIR = ROOT / "tasks"
@@ -182,4 +183,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(timed(main))
