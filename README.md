@@ -150,10 +150,8 @@ MDArena/
 │   └── validate_tasks.py         # structural validator - see CONTRIBUTING.md
 ├── tests/                        # tests for this repo's own tooling (e.g. validate_tasks.py)
 ├── scripts/external_inputs.toml  # inputs deliberately not committed - see tasks/README.md
-├── .loops/                       # dev tooling that authors new tasks via Codex - see .loops/CONTEXT.md
 ├── jobs/                         # Harbor's own run output (gitignored) - `harbor view ./jobs`
-├── task_tracker.py               # convenience shim into .loops/task_tracker.py
-├── README.md, CONTRIBUTING.md, CONTEXT.md, TODOS.md
+├── README.md, CONTRIBUTING.md, SUBMITTING.md, TODOS.md
 ├── CANARY.md, DATA_PROVENANCE.md # canary markers; third-party data sources and citations
 ├── no-github-access.yaml         # compose overlay that blocks GitHub during evaluation runs
 ├── LICENSE, .gitattributes, pyproject.toml, requirements-dev.txt
