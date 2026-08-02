@@ -22,7 +22,7 @@ Check against the release you ran with `--tag`. With one release published the
 flag is optional, but naming it explicitly is better practice - it stops a
 future release from silently changing what your results are compared to.
 
-### Cutting a release (maintainers)
+### Publishing a new dataset version (MDArena maintainers only)
 
 Each manifest is generated from the tagged task content by
 `scripts/generate_task_digests.py`, which needs Harbor - it calls Harbor's own
