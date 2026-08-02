@@ -226,6 +226,23 @@ task's *structure* - files, `task.toml` fields, cross-references. Whether a
 task's *grading logic* is correct is a different question, answered by
 inspecting or running the verifiers under `tests/`.
 
+`scripts/check_verifier_imports.py` is the stronger version of one of those
+checks: rather than reading `tests/test.sh` statically, it actually resolves
+each task's verifier environment and imports its `checks.py` for real, so it
+catches a declared package that does not install on the platform Harbor runs
+on. **Run it in a Linux container, not on macOS** - a package with no prebuilt
+wheel for your laptop fails to build locally while resolving fine on Linux,
+which reports failures that are not there:
+
+```bash
+docker run --rm --volume "$PWD:/repo:ro" --workdir /repo \
+  ghcr.io/astral-sh/uv:python3.12-bookworm \
+  python3 scripts/check_verifier_imports.py
+```
+
+CI runs it this way on every push, so you normally only need it when debugging
+a verifier that imports cleanly for you and fails there.
+
 CI runs the validator on Python 3.11. Some of its checks are sensitive to the
 interpreter version - which stdlib modules are frozen changed in 3.11, for
 instance - so if a local run disagrees with CI, re-run it on 3.11 before

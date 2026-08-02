@@ -1,6 +1,13 @@
-# MDArena does not use Git LFS. Large inputs are committed directly.
+# MDArena does not use Git LFS. Large inputs are committed directly; do not
+# reintroduce LFS tracking here.
 
 # Binary formats: no EOL conversion, no textual diff.
+#
+# The EOL half is load-bearing, not cosmetic. Git guesses text-vs-binary from
+# the bytes near the start of a file, and a misclassified trajectory gets its
+# line endings rewritten on checkout wherever core.autocrlf is on. Task digests
+# are content hashes, so that rewrite makes verify_submission.py report edited
+# task content for a file the contributor never touched.
 *.xtc -text
 *.trr -text
 *.tpr -text
