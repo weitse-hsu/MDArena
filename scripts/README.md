@@ -1,9 +1,11 @@
-Maintainer scripts
+Repository tooling
 ==================
 
-Tooling for building, checking, and auditing the benchmark. **None of it runs
-inside a task** - Harbor never sees this directory. Everything here is
-standard-library only except `generate_task_digests.py`, which needs Harbor.
+Scripts for building, checking, and auditing the benchmark. Most are for
+contributors and for anyone reporting results; only `generate_task_digests.py`
+is maintainer-only. **None of it runs inside a task** - Harbor never sees this
+directory. Everything here is standard-library only except
+`generate_task_digests.py`, which needs Harbor.
 
 Unit tests for all of it live in [`../tests/`](../tests).
 
