@@ -11,6 +11,7 @@ import sys
 import sysconfig
 from pathlib import Path, PurePosixPath
 from typing import Any
+from _runtime import timed
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -668,4 +669,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(timed(main))

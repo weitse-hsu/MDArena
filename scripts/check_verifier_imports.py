@@ -38,6 +38,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _runtime import timed
+
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_DIR = ROOT / "tasks"
 WITH_FLAG_RE = re.compile(r"--with[= ][\"']?([A-Za-z0-9_.\-]+)")
@@ -198,4 +200,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(timed(main))
