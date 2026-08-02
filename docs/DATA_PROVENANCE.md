@@ -1,6 +1,6 @@
 # Data Provenance
 
-MDArena's own material is released under the MIT License (see [LICENSE](LICENSE)),
+MDArena's own material is released under the MIT License (see [LICENSE](../LICENSE)),
 **to the extent we hold rights in it**. This file records the third-party
 scientific data redistributed here and the citations its authors ask for.
 
