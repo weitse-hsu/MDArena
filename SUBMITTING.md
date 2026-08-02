@@ -30,9 +30,17 @@ packager so the digests are the ones Harbor will write into `lock.json`, rather
 than a reimplementation that could drift:
 
 ```bash
-uv run --with harbor python scripts/generate_task_digests.py \
-    --version v0.2 --published 2026-11-01
+uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
+    python scripts/generate_task_digests.py --version v0.2 --published 2026-11-01
 ```
+
+Every part of that invocation is load-bearing. **Pin the Harbor version** - the
+manifest records which Harbor produced it, so leaving resolution to chance makes
+that record accidental, and an unpinned `--with harbor` fails outright because a
+yanked release sits in the range uv picks from. **Name the interpreter** -
+Harbor 0.18.0 needs Python 3.12, and uv's default is older, which reports as an
+unsatisfiable requirement rather than a version error. **`--no-project`** keeps
+uv from writing a `uv.lock` into a repository that deliberately has none.
 
 That writes `scripts/task_digests/v0.2.toml`. Commit it with the content it
 describes, in the commit you tag - a manifest that lands later describes a tree

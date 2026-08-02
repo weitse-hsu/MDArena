@@ -16,11 +16,17 @@ strings, so it needs no such dependency and stays testable in CI.
 
 Run it with an interpreter that has Harbor available::
 
-    uv run --with harbor python scripts/generate_task_digests.py --version v0.1
+    uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
+        python scripts/generate_task_digests.py --version v0.1
 
 The Harbor version used is recorded in the manifest, so a submission produced by
 a Harbor whose digest algorithm has moved on can be spotted rather than silently
-mismatching.
+mismatching - which is also why the pin matters: unpinned, that record is
+whatever uv happened to resolve, and resolution currently fails anyway because a
+yanked release sits in the range. `--python 3.12` is required (Harbor 0.18.0
+does not support older interpreters, and uv reports that as an unsatisfiable
+requirement rather than a version error); `--no-project` keeps uv from writing a
+`uv.lock` this repository deliberately does not have.
 """
 
 from __future__ import annotations
@@ -161,7 +167,10 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "Harbor is required to generate digests, so that they match what Harbor "
             "itself records. Try:\n"
-            "  uv run --with harbor python scripts/generate_task_digests.py --version <ver>",
+            "  uv run --no-project --python 3.12 --with 'harbor==0.18.0' \\\n"
+            "      python scripts/generate_task_digests.py --version <ver>\n"
+            "The pin and the interpreter are both required - Harbor 0.18.0 needs 3.12, "
+            "and an unpinned resolution fails on a yanked release.",
             file=sys.stderr,
         )
         return 1

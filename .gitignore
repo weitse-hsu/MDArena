@@ -122,3 +122,6 @@ tasks/39_fep_gmx_d3_abfe/environment/inputs/
 # Lives on maintainers' machines only; see MDArena-dev for v0.2 authoring.
 .loops/
 task_tracker.py
+
+# Recreated by any stray `uv run` in this directory; the project pins nothing here.
+uv.lock

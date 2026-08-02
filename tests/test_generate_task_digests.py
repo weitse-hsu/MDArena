@@ -144,7 +144,12 @@ def test_main_explains_how_to_run_it_when_harbor_is_absent(capsys, monkeypatch) 
     monkeypatch.setitem(sys.modules, "harbor", None)
     monkeypatch.setattr(gen, "_harbor_version", lambda: (_ for _ in ()).throw(ImportError))
     assert gen.main(["--version", "v0.1"]) == 1
-    assert "uv run --with harbor" in capsys.readouterr().err
+    message = capsys.readouterr().err
+    # The pin and the interpreter are both required: unpinned resolution fails on
+    # a yanked release, and Harbor 0.18.0 does not support older Pythons. A
+    # suggestion missing either sends the reader into an unsatisfiable resolve.
+    assert "harbor==0.18.0" in message
+    assert "--python 3.12" in message
 
 
 def test_output_path_defaults_to_the_version_name() -> None:
