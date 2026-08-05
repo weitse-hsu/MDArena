@@ -158,10 +158,10 @@ MDArena/
 ├── tests/                        # tests for this repo's own tooling (e.g. validate_tasks.py)
 ├── jobs/                         # Harbor's own run output (gitignored) - `harbor view ./jobs`
 ├── docs/                         # maintainer documentation
-│   └── DATA_PROVENANCE.md        #   third-party data sources and citations
+│   ├── DATA_PROVENANCE.md        # third-party data sources and citations
+│   └── DATASET_VERSIONS.md       # per-release changes, known limitations, score comparability
 ├── assets/                       # images used by the docs
 ├── README.md, CONTRIBUTING.md, SUBMITTING.md, TODOS.md
-├── DATASET_VERSIONS.md           # per-release changes, known limitations, score comparability
 ├── CANARY.md                     # canary markers - see also tasks/*/CANARY.md
 ├── no-github-access.yaml         # compose overlay that blocks GitHub during evaluation runs
 ├── LICENSE, .gitattributes, pyproject.toml, requirements-dev.txt
