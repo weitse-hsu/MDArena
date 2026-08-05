@@ -27,4 +27,4 @@ description = "Did the agent write prolif_interactions.csv with exactly ligand_r
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

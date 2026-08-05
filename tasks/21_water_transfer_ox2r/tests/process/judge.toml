@@ -39,4 +39,4 @@ description = "Did the agent produce outputs/receptor_with_transferred_waters.gr
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

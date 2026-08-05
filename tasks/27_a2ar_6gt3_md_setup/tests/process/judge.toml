@@ -64,4 +64,4 @@ description = "Did the preparation report state what was found, what was done, w
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

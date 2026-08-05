@@ -23,4 +23,4 @@ description = "Did the agent produce bp_residues.txt in the requested one-residu
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

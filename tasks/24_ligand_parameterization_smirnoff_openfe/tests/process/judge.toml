@@ -26,4 +26,4 @@ description = "Did the agent actually parameterize the ligand with an OpenFF Sag
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

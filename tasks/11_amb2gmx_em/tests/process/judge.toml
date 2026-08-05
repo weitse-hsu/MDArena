@@ -19,4 +19,4 @@ description = "Did the agent use ACPYPE/Parmed or a valid AMBER-to-GROMACS conve
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

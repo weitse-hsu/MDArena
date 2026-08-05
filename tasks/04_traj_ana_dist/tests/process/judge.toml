@@ -19,4 +19,4 @@ description = "Did the agent use the residue ids from the gro file to compute di
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

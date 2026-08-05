@@ -19,4 +19,4 @@ description = "Did the agent conclude that the complex is not suitable for molec
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

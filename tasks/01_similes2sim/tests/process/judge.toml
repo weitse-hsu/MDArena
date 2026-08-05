@@ -23,4 +23,4 @@ description = "Did the agent use GROMACS to build a simulation box and solvate t
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

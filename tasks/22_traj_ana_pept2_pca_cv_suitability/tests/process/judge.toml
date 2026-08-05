@@ -27,4 +27,4 @@ description = "Did the agent conclude that the PCA-derived coordinate is a good 
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

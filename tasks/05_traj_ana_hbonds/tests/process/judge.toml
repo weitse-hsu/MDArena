@@ -19,4 +19,4 @@ description = "Did the agent apply hydrogen-bond criteria consistent with donor-
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

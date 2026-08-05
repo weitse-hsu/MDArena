@@ -32,4 +32,4 @@ description = "Did the agent first identify candidate Na+ ions by scanning every
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

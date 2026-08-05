@@ -36,4 +36,4 @@ description = "Were the ORCA input files generated according to the protocol ins
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

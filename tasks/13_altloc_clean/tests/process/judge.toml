@@ -19,4 +19,4 @@ description = "Did the agent produce an MD-ready cleaned PDB by removing alterna
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

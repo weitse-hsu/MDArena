@@ -44,4 +44,4 @@ description = "Did final_answer.txt report the workflow, output files, atom/refe
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

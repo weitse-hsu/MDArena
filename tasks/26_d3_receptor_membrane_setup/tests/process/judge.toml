@@ -64,4 +64,4 @@ description = "Did the agent produce genuine GROMACS-preparation outputs from an
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

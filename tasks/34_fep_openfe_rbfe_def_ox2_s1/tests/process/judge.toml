@@ -49,4 +49,4 @@ type = "binary"
 
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

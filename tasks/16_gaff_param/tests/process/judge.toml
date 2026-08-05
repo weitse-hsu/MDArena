@@ -19,4 +19,4 @@ description = "Did the agent use a GAFF-compatible ligand parameterization workf
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

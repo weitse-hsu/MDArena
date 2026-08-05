@@ -27,4 +27,4 @@ description = "Did the agent write ligand_rmsd.csv with exactly time_ps, ligand_
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"

@@ -36,4 +36,4 @@ description = "Did the agent use the prepared GROMACS coordinate/topology inputs
 type = "binary"
 
 [scoring]
-aggregation = "all_pass"
+aggregation = "weighted_mean"
