@@ -161,10 +161,10 @@ judged:
   description and weight. Use this for things that can't be checked
   deterministically, e.g. whether the agent's stated reasoning is
   scientifically sound. The repo default is `judge = "claude-code"` plus
-  `model = "claude-opus-4-8"`, which grades by running the real `claude` CLI
+  `model = "claude-opus-5"`, which grades by running the real `claude` CLI
   (it can browse the workspace itself, so there's no `files` list to
   maintain). You can instead set `judge` directly to a model string (e.g.
-  `"anthropic/claude-opus-4-8"`) to call that model's API once instead - use
+  `"anthropic/claude-opus-5"`) to call that model's API once instead - use
   this if you specifically want metered API billing instead of Claude
   subscription billing for grading; see "Debugging a Task Run" below for the
   credential each mode needs.

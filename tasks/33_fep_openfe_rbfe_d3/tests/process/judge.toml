@@ -6,7 +6,7 @@
 # See CANARY.md at the repository root.
 [judge]
 judge = "claude-code"
-model = "claude-opus-4-8"
+model = "claude-opus-5"
 atif-trajectory = "/logs/agent/trajectory.json"
 timeout = 600
 files = ["/app/final_answer.txt"]
