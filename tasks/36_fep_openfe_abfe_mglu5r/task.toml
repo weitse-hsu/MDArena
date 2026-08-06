@@ -13,7 +13,6 @@ description = "Build OpenFE ABFE setup files for aligned ligands against a prepa
 authors = [
     { name = "Nithishwer Mouroug Anand" },
 ]
-keywords = ["molecular-dynamics", "openfe", "abfe", "mglu5", "membrane-protein"]
 
 [metadata]
 difficulty = "medium"

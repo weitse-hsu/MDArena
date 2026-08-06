@@ -35,7 +35,6 @@ artifacts = ["/app/outputs", "/app/final_answer.txt"]
 name = "mdarena/{task_id}"
 description = "A test task."
 authors = [{{ name = "Tester" }}]
-keywords = ["test"]
 
 [metadata]
 difficulty = "easy"

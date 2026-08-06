@@ -100,7 +100,7 @@ CANARY_MARKED_FILES = (
     "solution/solve.sh",
 )
 
-REQUIRED_TASK_TABLE_KEYS = ("name", "description", "authors", "keywords")
+REQUIRED_TASK_TABLE_KEYS = ("name", "description", "authors")
 REQUIRED_METADATA_KEYS = ("difficulty", "category", "task_id")
 
 # [environment] keys Harbor still accepts but has deprecated, mapped to what

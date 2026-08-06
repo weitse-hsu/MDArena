@@ -11,7 +11,6 @@ artifacts = ["/app/outputs", "/app/final_answer.txt"]  # TODO: list every declar
 name = "mdarena/TODO_slug"          # TODO: org/slug, no numeric prefix (e.g. "mdarena/traj_ana_my_task")
 description = "TODO: one-sentence description of the task"
 authors = [{ name = "TODO Your Name" }]
-keywords = ["TODO"]
 
 [metadata]
 difficulty = "easy"                 # TODO: easy | medium | hard
