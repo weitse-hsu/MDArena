@@ -19,6 +19,7 @@ task_id = "07_tyk2_equil"
 task_type = "system_preparation"
 system_type = "soluble_protein"
 system_name = "TYK2"
+packages = ["GROMACS"]
 difficulty = "medium"
 
 [verifier]

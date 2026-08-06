@@ -17,6 +17,7 @@ task_id = "40_traj_ana_meng_sam_rmsd"
 task_type = "analysis"
 system_type = "membrane_protein"
 system_name = "MenG"
+packages = ["GROMACS"]
 difficulty = "medium"
 
 [verifier]

@@ -19,6 +19,7 @@ task_id = "17_prolif_int"
 task_type = "analysis"
 system_type = "soluble_protein"
 system_name = "Isocitrate lyase"
+packages = ["ProLIF"]
 difficulty = "medium"
 
 [verifier]

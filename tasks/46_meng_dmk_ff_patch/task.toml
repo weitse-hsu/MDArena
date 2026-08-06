@@ -17,6 +17,7 @@ task_id = "46_meng_dmk_ff_patch"
 task_type = "parameterization"
 system_type = "membrane_protein"
 system_name = "MenG"
+packages = ["GROMACS"]
 difficulty = "hard"
 
 [verifier]

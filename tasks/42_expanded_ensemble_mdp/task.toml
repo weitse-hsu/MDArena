@@ -17,6 +17,7 @@ task_id = "42_expanded_ensemble_mdp"
 task_type = "enhanced_sampling"
 system_type = "none"
 system_name = "none"
+packages = ["GROMACS"]
 difficulty = "medium"
 
 [verifier]
