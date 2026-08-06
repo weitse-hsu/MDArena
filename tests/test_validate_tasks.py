@@ -35,12 +35,14 @@ artifacts = ["/app/outputs", "/app/final_answer.txt"]
 name = "mdarena/{task_id}"
 description = "A test task."
 authors = [{{ name = "Tester" }}]
-keywords = ["test"]
 
 [metadata]
-difficulty = "easy"
-category = "test"
 task_id = "{task_id}"
+task_type = "analysis"
+system_type = "soluble_protein"
+system_name = "Test system"
+packages = ["MDAnalysis"]
+difficulty = "easy"
 
 [verifier]
 timeout_sec = 900.0
@@ -561,8 +563,18 @@ def test_helpers_module_imports_are_checked(tasks_dir: Path) -> None:
     assert any("scipy" in e for e in _dependency_errors(task_dir))
 
 
+def _write_task_index(tasks_dir: Path, *rows: tuple[str, str, str]) -> Path:
+    """Write a tasks/README.md index. Rows are (task_id, task_type, difficulty)."""
+    body = ["| ID | Title | Task type | Difficulty |", "|----|-------|-----------|------------|"]
+    body += [f"| `{tid}` | A test task | {ttype} | {diff} |" for tid, ttype, diff in rows]
+    path = tasks_dir / "README.md"
+    path.write_text("# Tasks\n\n" + "\n".join(body) + "\n")
+    return path
+
+
 def test_main_returns_zero_when_all_tasks_valid(tasks_dir: Path, monkeypatch) -> None:
     _make_minimal_task(tasks_dir, task_id="1_test_task")
+    _write_task_index(tasks_dir, ("1_test_task", "analysis", "easy"))
     monkeypatch.setattr(validate_tasks, "TASKS_DIR", tasks_dir)
     assert validate_tasks.main() == 0
 
@@ -702,3 +714,109 @@ def test_no_errors_outside_a_git_work_tree(tasks_dir: Path) -> None:
     task_dir = _make_minimal_task(tasks_dir)
     (task_dir / "solution.md").write_text("stray\n")
     assert validate_tasks._validate_task_root_contents(task_dir) == []
+
+
+# --- metadata vocabulary --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "field, bad_value",
+    [
+        ('task_type = "analysis"', 'task_type = "trajectory_analysis"'),
+        ('system_type = "soluble_protein"', 'system_type = "protein"'),
+        ('difficulty = "easy"', 'difficulty = "trivial"'),
+    ],
+)
+def test_value_outside_the_vocabulary_is_reported(
+    git_tasks_dir: Path, field: str, bad_value: str
+) -> None:
+    """A retired or invented value must fail, not pass silently.
+
+    `trajectory_analysis` and `protein` are exactly the kind of plausible
+    near-misses that let the old category list drift to twelve values.
+    """
+    task_dir = _make_minimal_task(git_tasks_dir, **{field: bad_value})
+    _commit_all(git_tasks_dir)
+    key = bad_value.split(" =")[0]
+    assert any(key in e and "not one of" in e for e in validate_tasks._validate_task(task_dir))
+
+
+def test_empty_packages_is_accepted(git_tasks_dir: Path) -> None:
+    """Four real tasks exercise no MD software; empty must not read as missing."""
+    task_dir = _make_minimal_task(
+        git_tasks_dir, **{'packages = ["MDAnalysis"]': "packages = []"}
+    )
+    _commit_all(git_tasks_dir)
+    assert not any("packages" in e for e in validate_tasks._validate_task(task_dir))
+
+
+def test_absent_packages_key_is_reported(git_tasks_dir: Path) -> None:
+    task_dir = _make_minimal_task(
+        git_tasks_dir, **{'packages = ["MDAnalysis"]\n': ""}
+    )
+    _commit_all(git_tasks_dir)
+    assert any("packages" in e and "missing" in e for e in validate_tasks._validate_task(task_dir))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        'packages = ["gmx"]',  # alias rather than the canonical project name
+        'packages = "MDAnalysis"',  # bare string, not a list
+        'packages = ["MDAnalysis", "MDAnalysis"]',  # duplicate
+    ],
+)
+def test_malformed_packages_is_reported(git_tasks_dir: Path, bad: str) -> None:
+    task_dir = _make_minimal_task(git_tasks_dir, **{'packages = ["MDAnalysis"]': bad})
+    _commit_all(git_tasks_dir)
+    assert any("packages" in e for e in validate_tasks._validate_task(task_dir))
+
+
+def test_empty_system_name_is_reported(git_tasks_dir: Path) -> None:
+    """`"none"` is the way to say a task has no system; blank is an omission."""
+    task_dir = _make_minimal_task(
+        git_tasks_dir, **{'system_name = "Test system"': 'system_name = ""'}
+    )
+    _commit_all(git_tasks_dir)
+    assert any("system_name" in e for e in validate_tasks._validate_task(task_dir))
+
+
+# --- tasks/README.md index ------------------------------------------------
+
+
+def test_index_disagreeing_with_task_toml_is_reported(
+    tasks_dir: Path, monkeypatch
+) -> None:
+    """The defect the whole vocabulary exists to prevent: two lists that differ."""
+    _make_minimal_task(tasks_dir, task_id="1_test_task")
+    _write_task_index(tasks_dir, ("1_test_task", "system_preparation", "easy"))
+    monkeypatch.setattr(validate_tasks, "TASKS_DIR", tasks_dir)
+    errors = validate_tasks._task_index_errors([tasks_dir / "1_test_task"])
+    assert any("task type" in e and "analysis" in e for e in errors)
+
+
+def test_task_missing_from_the_index_is_reported(tasks_dir: Path, monkeypatch) -> None:
+    _make_minimal_task(tasks_dir, task_id="1_test_task")
+    _write_task_index(tasks_dir)  # no rows
+    monkeypatch.setattr(validate_tasks, "TASKS_DIR", tasks_dir)
+    errors = validate_tasks._task_index_errors([tasks_dir / "1_test_task"])
+    assert any("no index row" in e for e in errors)
+
+
+def test_index_row_without_a_task_is_reported(tasks_dir: Path, monkeypatch) -> None:
+    """Catches a renamed or deleted task leaving a stale row behind."""
+    _make_minimal_task(tasks_dir, task_id="1_test_task")
+    _write_task_index(
+        tasks_dir, ("1_test_task", "analysis", "easy"), ("9_gone", "analysis", "hard")
+    )
+    monkeypatch.setattr(validate_tasks, "TASKS_DIR", tasks_dir)
+    errors = validate_tasks._task_index_errors([tasks_dir / "1_test_task"])
+    assert any("9_gone" in e and "no matching task directory" in e for e in errors)
+
+
+def test_main_fails_on_index_drift(tasks_dir: Path, monkeypatch) -> None:
+    """Covers the wiring, not just the check: main() must run the index pass."""
+    _make_minimal_task(tasks_dir, task_id="1_test_task")
+    _write_task_index(tasks_dir, ("1_test_task", "system_preparation", "easy"))
+    monkeypatch.setattr(validate_tasks, "TASKS_DIR", tasks_dir)
+    assert validate_tasks.main() == 1
