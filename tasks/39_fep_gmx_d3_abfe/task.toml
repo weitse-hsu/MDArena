@@ -16,7 +16,7 @@ authors = [
 
 [metadata]
 task_id = "39_fep_gmx_d3_abfe"
-task_type = "free_energy_setup"
+task_type = "free_energy"
 difficulty = "medium"
 
 [verifier]

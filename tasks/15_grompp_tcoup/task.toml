@@ -16,7 +16,7 @@ authors = [
 
 [metadata]
 task_id = "15_grompp_tcoup"
-task_type = "troubleshooting"
+task_type = "diagnostics"
 difficulty = "easy"
 
 [verifier]

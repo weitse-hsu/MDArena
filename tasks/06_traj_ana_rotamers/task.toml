@@ -16,7 +16,7 @@ authors = [
 
 [metadata]
 task_id = "06_traj_ana_rotamers"
-task_type = "trajectory_analysis"
+task_type = "analysis"
 difficulty = "easy"
 
 [verifier]

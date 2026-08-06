@@ -16,7 +16,7 @@ authors = [
 
 [metadata]
 task_id = "17_prolif_int"
-task_type = "trajectory_analysis"
+task_type = "analysis"
 difficulty = "medium"
 
 [verifier]

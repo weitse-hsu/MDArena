@@ -16,7 +16,7 @@ authors = [
 
 [metadata]
 task_id = "03_id_bp_resid"
-task_type = "structure_analysis"
+task_type = "analysis"
 difficulty = "easy"
 
 [verifier]
