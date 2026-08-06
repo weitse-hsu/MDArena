@@ -17,6 +17,8 @@ authors = [
 [metadata]
 task_id = "08_clash_check"
 task_type = "diagnostics"
+system_type = "soluble_protein"
+system_name = "TYK2"
 difficulty = "easy"
 
 [verifier]

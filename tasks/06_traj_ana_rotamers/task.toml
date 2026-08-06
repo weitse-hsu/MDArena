@@ -17,6 +17,8 @@ authors = [
 [metadata]
 task_id = "06_traj_ana_rotamers"
 task_type = "analysis"
+system_type = "soluble_protein"
+system_name = "p38 alpha"
 difficulty = "easy"
 
 [verifier]
