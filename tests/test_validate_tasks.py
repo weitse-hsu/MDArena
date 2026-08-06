@@ -37,9 +37,9 @@ description = "A test task."
 authors = [{{ name = "Tester" }}]
 
 [metadata]
-difficulty = "easy"
-category = "test"
 task_id = "{task_id}"
+task_type = "analysis"
+difficulty = "easy"
 
 [verifier]
 timeout_sec = 900.0

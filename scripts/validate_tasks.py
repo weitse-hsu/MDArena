@@ -101,7 +101,7 @@ CANARY_MARKED_FILES = (
 )
 
 REQUIRED_TASK_TABLE_KEYS = ("name", "description", "authors")
-REQUIRED_METADATA_KEYS = ("difficulty", "category", "task_id")
+REQUIRED_METADATA_KEYS = ("task_id", "task_type", "difficulty")
 
 # [environment] keys Harbor still accepts but has deprecated, mapped to what
 # replaces them.
