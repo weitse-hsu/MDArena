@@ -343,6 +343,13 @@ It checks, per task:
 - all required files listed above are present, and `environment/inputs/` is non-empty.
 - `task.toml` has the required `[task]`, `[metadata]`, `[verifier]`, `[agent]`,
   and `[environment]` fields, and `[metadata].task_id` matches the folder name.
+- `[metadata].task_type`, `system_type` and `difficulty` hold a value from their
+  vocabulary, and every entry in `packages` is a known canonical name. An
+  invented or misspelled value is an error, not a new category - see "Task
+  Metadata" above. `packages` must be present but may be empty.
+- `tasks/README.md` lists every task, with a task type and difficulty matching
+  its `task.toml`. The index is written by hand, so nothing else stops it
+  drifting away from the tasks it describes.
 - `[environment]` uses no field Harbor has deprecated: `network_mode` rather
   than `allow_internet`, `memory_mb`/`storage_mb` rather than
   `memory`/`storage`. Harbor still accepts the old spellings, migrating them
