@@ -45,7 +45,9 @@ validator enforces this - see "Task Validation" below.
 ## Required Files
 
 - `task.toml`: Harbor task metadata, including task name, description, authors,
-  difficulty, task type, resource limits, and declared artifacts.
+  resource limits, and declared artifacts, plus the `[metadata]` block
+  describing the task itself - `task_type`, `system_type`, `system_name`,
+  `packages` and `difficulty`. See "Task Metadata" below.
 - `instruction.md`: the prompt shown to the agent. It should name the available
   input paths and required output paths exactly. Do **not** put canary markers
   here - see `CANARY.md` below.
