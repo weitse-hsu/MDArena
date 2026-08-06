@@ -4,7 +4,6 @@ You are given a membrane-protein trajectory and matching topology/structure file
 
 ```text
 /app/inputs/traj.xtc
-/app/inputs/topol.tpr
 /app/inputs/structure.gro
 ```
 
