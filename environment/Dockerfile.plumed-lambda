@@ -42,12 +42,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # PyMOL (open-source) and PLUMED, each in their own micromamba env, installed
 # before GROMACS - the classic `plumed patch` must run against the GROMACS
 # source tree before cmake is invoked.
+#
+# PLUMED is pinned. conda-forge's 2.10.1 build links against glibc 2.38, while
+# this image's Ubuntu 22.04 base provides 2.35, so `plumed` aborts at load with
+#     libplumedKernel.so: version `GLIBC_2.38' not found
+# and the build dies at the patch step before GROMACS is even configured. The
+# package under-declares that requirement, so micromamba resolves it happily
+# even though it correctly reports __glibc=2.35 - the constraint cannot be left
+# to the solver. 2.10.0 is the newest build that loads here, verified by running
+# the binary rather than by trusting the metadata. Raise this pin only together
+# with the base image's glibc.
 RUN MAMBA_ARCH=$(case "${TARGETARCH}" in amd64) echo linux-64 ;; arm64) echo linux-aarch64 ;; \
       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; esac) \
     && wget -qO- "https://micro.mamba.pm/api/micromamba/${MAMBA_ARCH}/latest" \
     | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
     && micromamba create -y -p /opt/pymol -c conda-forge pymol-open-source catch2=3.13.0 \
-    && micromamba create -y -p /opt/plumed -c conda-forge plumed \
+    && micromamba create -y -p /opt/plumed -c conda-forge plumed=2.10.0 \
     && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
     && ln -s /opt/plumed/bin/plumed /usr/local/bin/plumed \
     && micromamba clean -a -y
