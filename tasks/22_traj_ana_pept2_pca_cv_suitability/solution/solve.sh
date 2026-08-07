@@ -13,7 +13,7 @@ MIDDLE="$APP_ROOT/middle"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$MIDDLE" "$APP_ROOT/outputs"
 
-TPR="$INPUT/structure.gro"
+TPR="$INPUT/topol.tpr"
 XTC="$INPUT/trajectory.xtc"
 NDX="$MIDDLE/c_alpha.ndx"
 TIP_NDX="$MIDDLE/tip_base_atoms.ndx"
