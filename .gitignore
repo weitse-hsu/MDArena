@@ -95,8 +95,6 @@ tasks/*/tmp*
 tasks/*/*pca_plumed_trial*
 tasks/*tmp*
 /jobs/
-# Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
-tasks/31_traj_ana_na_conductance_6nq0/environment/inputs/trajectory.xtc
 # Authoring-loop artifacts (see .loops/) - generated locally, never committed.
 # Backed up outside the repo in MDArena_authoring_artifacts/.
 tasks/*/gathering.md
