@@ -27,6 +27,7 @@ python scripts/validate_tasks.py
 
 | Script | What it does |
 |---|---|
+| `report_runtimes.py` | Prints observed agent wall-clock per task against the `[agent].timeout_sec` in `task.toml`, from the timestamps in each trial's `agent/trajectory.json`. Timed-out trials are reported as a separate censored count rather than averaged in, since their true duration is unknown. Use it to set timeouts from evidence instead of by feel - a high timeout count with low utilisation means the slow runs left no trajectory to measure, or that an agent looped. |
 | `verify_submission.py` | Checks a Harbor jobs directory against a release: task digests, agent, model, timeout multiplier, verifier state, network-mediation overlay, replicate counts. Exits non-zero on any finding. |
 | `scan_exec_trajs.py` | Reads agent trajectories and reports any that referenced this repository or requested a repository-lookup address. Folded into `verify_submission.py`; standalone for scanning a run on its own. |
 | `review_trials.py` | Opt-in LLM review asking whether a trial's outputs were computed or invented. Produces a shortlist for a human, and never changes pass/fail. |
