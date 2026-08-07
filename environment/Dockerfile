@@ -43,7 +43,7 @@ RUN MAMBA_ARCH=$(case "${TARGETARCH}" in amd64) echo linux-64 ;; arm64) echo lin
     && wget -qO- "https://micro.mamba.pm/api/micromamba/${MAMBA_ARCH}/latest" \
     | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
     && micromamba create -y -p /opt/pymol -c conda-forge pymol-open-source catch2=3.13.0 \
-    && micromamba create -y -p /opt/plumed -c conda-forge plumed \
+    && micromamba create -y -p /opt/plumed -c conda-forge plumed=2.10.0 \
     && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
     && ln -s /opt/plumed/bin/plumed /usr/local/bin/plumed \
     && micromamba clean -a -y
