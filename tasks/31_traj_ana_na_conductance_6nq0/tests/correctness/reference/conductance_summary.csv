@@ -1,2 +1,2 @@
 completed_gate_to_filter,completed_filter_to_gate,completed_total,incomplete_pore_visits,net_na_ions_gate_to_filter_minus_filter_to_gate,net_charge_C,total_analysed_time_ns,estimated_current_A,applied_voltage_V,estimated_conductance_S,estimated_conductance_pS,trajectory_frames,cytosolborder_A,lumenborder_A,exit_threshold_A,pore_candidate_ions
-6,0,6,0,6,-9.613059804e-19,500,-1.9226119608e-12,-0.75,-2.5634826144e-12,-2.5634826144,5001,63.2,84.2,91.4500045776,179
+5,0,5,0,5,-8.01088317e-19,168,-4.76838283929e-12,-0.75,-6.35784378571e-12,-6.35784378571,1681,63.2,84.3,91.5,167

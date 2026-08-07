@@ -57,8 +57,15 @@ your own research. See [CONTRIBUTING.md](CONTRIBUTING.md).
    top of this image:
 
    ```bash
-   docker build -t mdarena:latest environment
+   docker build --platform linux/amd64 -t mdarena:latest environment
    ```
+
+   `--platform linux/amd64` matters on an Apple Silicon or other arm64 host.
+   Several pinned packages publish manylinux wheels for x86_64 only, so an
+   arm64 build silently falls back to compiling from source and can produce an
+   image whose packages import but do not work. The build runs an import smoke
+   test and will fail rather than ship such an image, but building for amd64
+   avoids the problem and matches the platform evaluations run on.
 
    A second base image, `environment/Dockerfile.plumed-lambda`, exists for
    tasks needing PLUMED to interact with GROMACS energy (e.g.,

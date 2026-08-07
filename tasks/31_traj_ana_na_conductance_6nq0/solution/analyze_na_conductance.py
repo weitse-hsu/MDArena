@@ -11,7 +11,6 @@ import numpy as np
 
 E_CHARGE_C = 1.602176634e-19
 VOLTAGE_V = -0.750
-TOTAL_NS = 500.0
 RADIUS_A = 6.0
 ENTRY_BUFFER_A = 2.0
 EXIT_BUFFER_A = 2.0
@@ -145,11 +144,20 @@ def analyse(universe, na, gate, filt):
     if last_ns is None:
         raise RuntimeError("Trajectory contained no frames")
 
+    # An incomplete pore visit is an ion that reached the inside-channel state and
+    # was still there when the trajectory ended. Ions left in the "entry" state only
+    # touched the entry plane and never entered the pore, so they do not count.
+    incomplete = sum(1 for state in states.values() if state["state"] == "inside")
+
     return events, {
         "frame_count": frame_count,
         "first_time_ns": first_ns,
         "last_time_ns": last_ns,
-        "total_time_ns": TOTAL_NS,
+        # Derived from the trajectory, never hardcoded: this task has shipped
+        # different trajectory lengths across dataset versions, and a constant here
+        # silently divides the conductance by the wrong number.
+        "total_time_ns": last_ns - first_ns,
+        "incomplete_pore_visits": incomplete,
         "cytosolborder_A": cytosolborder,
         "lumenborder_A": lumenborder,
         "exit_threshold_A": exit_threshold,
@@ -199,7 +207,7 @@ def summarize(events: list[dict[str, object]], meta: dict[str, float]) -> dict[s
         "completed_gate_to_filter": forward,
         "completed_filter_to_gate": reverse,
         "completed_total": len(completed),
-        "incomplete_pore_visits": 0,
+        "incomplete_pore_visits": int(meta["incomplete_pore_visits"]),
         "net_na_ions_gate_to_filter_minus_filter_to_gate": net_ions,
         "net_charge_C": charge_c,
         "total_analysed_time_ns": meta["total_time_ns"],

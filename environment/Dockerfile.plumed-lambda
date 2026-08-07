@@ -2,7 +2,7 @@
 #
 # Second base image. Both this one and the main environment/Dockerfile ship
 # PLUMED - the difference is *which* PLUMED interface. The main image uses
-# GROMACS 2026.2's native bundled interface (-DGMX_USE_PLUMED=ON), which
+# GROMACS 2025.4's native bundled interface (-DGMX_USE_PLUMED=ON), which
 # GROMACS's own reference manual documents as explicitly NOT supporting
 # "interaction with GROMACS energy" (i.e. no lambda dynamics / expanded-
 # ensemble coupling, no replica exchange). This image instead classically
