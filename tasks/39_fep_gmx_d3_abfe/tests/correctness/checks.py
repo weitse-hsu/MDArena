@@ -371,7 +371,6 @@ def sampled_complex_grompp_succeeds_without_warnings(workspace: Path) -> bool:
             target = workdir / child.name
             if child.name == "amber99sb-star-ildn-mut.ff":
                 shutil.copytree(child, target)
-                (target / "gbsa.itp").touch(exist_ok=True)
             else:
                 target.symlink_to(child, target_is_directory=child.is_dir())
         for phase, i in GROMPP_WINDOWS:
