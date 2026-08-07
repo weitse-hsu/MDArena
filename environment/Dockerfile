@@ -52,16 +52,29 @@ ENV CMAKE_PREFIX_PATH=/opt/plumed:$CMAKE_PREFIX_PATH \
     PKG_CONFIG_PATH=/opt/plumed/lib/pkgconfig:$PKG_CONFIG_PATH \
     LD_LIBRARY_PATH=/opt/plumed/lib:$LD_LIBRARY_PATH
 
+# GROMACS is pinned to the 2025 series, not the newest release.
+#
+# The upper bound is MDAnalysis: it parses tpr files up to tpx version 137, and
+# GROMACS 2026.x writes tpx 138. Pairing 2026 with MDAnalysis therefore produces
+# an image where a tpr written by grompp cannot be read back by MDAnalysis - an
+# agent that compiles a run input and then tries to inspect it hits a dead end
+# that nothing in its task explains. GROMACS 2025.x writes tpx 137, the highest
+# MDAnalysis supports.
+#
+# The lower bound is PLUMED: the native -DGMX_USE_PLUMED interface used below
+# requires GROMACS >= 2025.0 (see the note above).
+#
+# So the usable window is the 2025 series, and this pins its latest patch.
 WORKDIR /opt
-RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2026.2.tar.gz \
-    && tar xzf gromacs-2026.2.tar.gz && rm gromacs-2026.2.tar.gz \
-    && cd gromacs-2026.2 && mkdir build && cd build \
+RUN wget -q https://ftp.gromacs.org/gromacs/gromacs-2025.4.tar.gz \
+    && tar xzf gromacs-2025.4.tar.gz && rm gromacs-2025.4.tar.gz \
+    && cd gromacs-2025.4 && mkdir build && cd build \
     && cmake .. -DGMX_GPU=CUDA -DREGRESSIONTEST_DOWNLOAD=OFF \
     -DGMX_USE_PLUMED=ON \
     -DGMX_THREAD_MPI=OFF \
     -DCMAKE_INSTALL_PREFIX=/opt/gromacs \
     && make -j$(nproc) && make install \
-    && cd /opt && rm -rf gromacs-2026.2
+    && cd /opt && rm -rf gromacs-2025.4
 
 ENV PATH=/opt/gromacs/bin:$PATH
 
