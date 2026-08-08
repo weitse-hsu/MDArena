@@ -464,25 +464,35 @@ its 900 s limit by re-issuing the same malformed `grep` 22 times - a degenerate
 agent loop on a task others finish in 90 s. A longer limit buys a longer loop,
 so the target is fitting the limit to the task, not eliminating timeouts.
 
-## 12. Pin the dependencies that are still unpinned
+## 12. Pin the dependencies that are still unpinned - DONE
 
-**Status:** identified 2026-08-08. Tasks 24 and 25 and both base images are done.
+**Status:** completed 2026-08-08 on `no_score_fix`.
 
-Three separate incidents in one day traced to a dependency that moved underneath us:
-conda-forge's `plumed` drifting to a glibc-2.38 build (broke `mdarena:latest` and
-`mdarena-plumed-lambda`), a truncated `libssh2` download, and an `openff-toolkit` /
-`ambertools` pair with no satisfiable solution (tasks 24 and 25). What remains:
+Three incidents in one day traced to a dependency that moved underneath us:
+conda-forge's `plumed` drifting to a glibc-2.38 build, a truncated `libssh2`
+download, and an `openff-toolkit`/`ambertools` pair with no satisfiable solution.
+Everything a build reaches for is now pinned:
 
-- `pymol-open-source`, unpinned in both `environment/Dockerfile` and
-  `environment/Dockerfile.plumed-lambda`
-- `ghcr.io/astral-sh/uv:latest` in both base images, and
-  `mambaorg/micromamba:latest` in task 25 - floating tags that can change without notice
+- both base images: `plumed=2.10.0`, `pymol-open-source=3.1.0`, 13 pip packages
+  at exact versions, `pymbar` and `matplotlib` converted from floor/ceiling
+  constraints to `==`, and `ensemble_md` pinned from a moving `@main` branch of a
+  personal fork to commit `efa9037`
+- `ghcr.io/astral-sh/uv` and `mambaorg/micromamba` pinned **by digest**, not tag -
+  a tag is a pointer and can change between two builds of the same commit
+- tasks 24 and 25: every conda package (see item 4)
 
-Do not pin `apt-get` packages: the Ubuntu 22.04 archive is already frozen by the base
-image tag, and pinning them breaks on every security update for nothing.
+Deliberately not pinned: `apt-get` packages. The Ubuntu 22.04 archive is already
+frozen by the base image tag, and pinning them breaks on every security update
+for no benefit.
 
-Find the versions by asking the images that already work rather than deriving them -
-`micromamba env export --explicit` inside a built image gives exact URLs with hashes,
-and `micromamba create --dry-run` on a spec gives versions you can paste into a
-Dockerfile. Pinning trades drift for rot, so date the pins in a comment: a pinned
-version can eventually vanish from a channel, and bumping should be a deliberate act.
+Verified by rebuilding both images and running the binaries, not by reading
+metadata: `plumed info --version` reports 2.10 in both (it previously aborted with
+`GLIBC_2.38 not found`), `pymol` 3.1.0, `gmx` 2025.4 and 2024.3-plumed_2.10.0 with
+`-plumed` present, and all 50 tasks' verifier dependencies import cleanly.
+
+Two things left as-is, both worth a look but neither a pinning decision. The two
+base images install `ensemble_md` from **different sources** - the main one from a
+GitHub fork, `Dockerfile.plumed-lambda` from PyPI (`==1.0.0`); each is pinned to
+what it had. And `mdtraj` is in the main image but not in `plumed-lambda`; task 48,
+the only task on that image, does not use it.
+

@@ -1,5 +1,12 @@
 # syntax=docker/dockerfile:1.7
-FROM ghcr.io/astral-sh/uv:latest AS uv
+# Pinned by digest, not by tag. `:latest` on a third-party image can change
+# between two builds of the same commit, which is how this repository has been
+# bitten three times: conda-forge's plumed drifting to a glibc-2.38 build, a
+# truncated libssh2 download, and an openff-toolkit/ambertools pair that stopped
+# resolving. The version in the comment is what this digest contains, recorded so
+# a bump is legible; the digest is what actually fixes the content.
+# uv 0.12.2
+FROM ghcr.io/astral-sh/uv@sha256:2d890623d310b57771ce840f0da5eed5fc6d657da05ffaa45d82797b53fa3abc AS uv
 FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04
 
 ARG TARGETARCH
@@ -42,7 +49,7 @@ RUN MAMBA_ARCH=$(case "${TARGETARCH}" in amd64) echo linux-64 ;; arm64) echo lin
       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; esac) \
     && wget -qO- "https://micro.mamba.pm/api/micromamba/${MAMBA_ARCH}/latest" \
     | tar -xj -C /usr/local/bin --strip-components=1 bin/micromamba \
-    && micromamba create -y -p /opt/pymol -c conda-forge pymol-open-source catch2=3.13.0 \
+    && micromamba create -y -p /opt/pymol -c conda-forge pymol-open-source=3.1.0 catch2=3.13.0 \
     && micromamba create -y -p /opt/plumed -c conda-forge plumed=2.10.0 \
     && ln -s /opt/pymol/bin/pymol /usr/local/bin/pymol \
     && ln -s /opt/plumed/bin/plumed /usr/local/bin/plumed \
@@ -101,26 +108,26 @@ RUN gmx mdrun -h 2>&1 | grep -qi -- '-plumed' \
 # core REXEE simulation setup/run code never touches it, so this only breaks
 # that one submodule's import, not the package as a whole.
 RUN pip3 install --no-cache-dir \
-    uv \
-    acpype \
-    alchemlyb \
+    uv==0.12.2 \
+    acpype==2023.10.27 \
+    alchemlyb==2.4.1 \
     openmm==8.5.1 \
     pdbfixer==1.12.0 \
     MDAnalysis==2.9.0 \
-    numpy \
-    scipy \
-    "matplotlib<=3.8.4" \
-    pandas \
-    parmed \
+    numpy==2.2.6 \
+    scipy==1.15.3 \
+    matplotlib==3.8.4 \
+    pandas==2.3.3 \
+    parmed==4.3.1 \
     pyyaml==6.0.2 \
-    rdkit \
-    natsort \
-    "pymbar>=4.0.1" \
-    seaborn \
-    mpi4py \
-    mdtraj \
-    ruptures \
-    && pip3 install --no-cache-dir --no-deps git+https://github.com/weitse-hsu/ensemble_md.git@main
+    rdkit==2026.3.5 \
+    natsort==8.4.0 \
+    pymbar==4.0.3 \
+    seaborn==0.13.2 \
+    mpi4py==4.1.2 \
+    mdtraj==1.10.3 \
+    ruptures==1.1.10 \
+    && pip3 install --no-cache-dir --no-deps git+https://github.com/weitse-hsu/ensemble_md.git@efa903713432b2124e13bdf30614818ccf2c4729
 
 # Fail the build if a package installed but is not importable.
 #

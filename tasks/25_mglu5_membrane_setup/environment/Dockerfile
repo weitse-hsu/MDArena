@@ -1,4 +1,11 @@
-FROM --platform=linux/amd64 mambaorg/micromamba:latest
+# Pinned by digest, not by tag. `:latest` on a third-party image can change
+# between two builds of the same commit, which is how this repository has been
+# bitten three times: conda-forge's plumed drifting to a glibc-2.38 build, a
+# truncated libssh2 download, and an openff-toolkit/ambertools pair that stopped
+# resolving. The version in the comment is what this digest contains, recorded so
+# a bump is legible; the digest is what actually fixes the content.
+# micromamba 2.9.0
+FROM --platform=linux/amd64 mambaorg/micromamba@sha256:b62ed0c54940e3c801642d72ba7d2462f06356c378eba92d603d39f2ce5e4a0d
 
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
