@@ -62,6 +62,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from _runtime import timed
+from validate_tasks import KNOWN_BASE_IMAGES
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -432,9 +433,16 @@ def report(results: list[Result], mode: str) -> int:
 
 
 def base_image_digests() -> dict[str, str]:
-    """Recorded with every sweep: a result is only valid for the image it ran on."""
+    """Recorded with every sweep: a result is only valid for the image it ran on.
+
+    The list comes from `validate_tasks.KNOWN_BASE_IMAGES` rather than being
+    repeated here. There were two base images until 2026-08-08 and they drifted
+    apart three times; a second copy of the list is the same mistake in
+    miniature, and the sweep refuses to start when a named image is absent, so a
+    stale copy here would block every run after a base is added or removed.
+    """
     digests = {}
-    for image in ("mdarena:latest", "mdarena-plumed-lambda:latest"):
+    for image in sorted(KNOWN_BASE_IMAGES):
         proc = subprocess.run(
             ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
             capture_output=True, text=True,

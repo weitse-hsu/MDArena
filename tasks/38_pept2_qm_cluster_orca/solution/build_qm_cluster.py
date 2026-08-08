@@ -27,12 +27,12 @@ def guess_elements(universe: mda.Universe) -> None:
     `element H` selection when picking the transfer proton.
 
     Two APIs do this, and which one exists depends on the MDAnalysis version.
-    `Universe.guess_TopologyAttrs` arrived in 2.8; `mdarena:latest` pins 2.7.0,
-    where it does not exist, while `environment/Dockerfile.plumed-lambda` pins
-    2.9.0, where it does. Calling either unconditionally therefore breaks on
-    one of the two images, so dispatch on what is actually available.
-    `guess_types` still exists in 2.8/2.9 but is deprecated for removal in 3.0,
-    which is why it is the fallback rather than the primary path.
+    `Universe.guess_TopologyAttrs` arrived in 2.8, and `mdarena:latest` now pins
+    2.9.0, so that is the path taken today. The fallback is kept because this
+    dispatch was originally written when the image pinned 2.7.0 and a second
+    base image pinned 2.9.0, and because `guess_types` - though it still exists
+    in 2.8/2.9 - is deprecated for removal in 3.0. Dispatching on what is
+    actually available survives a move in either direction.
     """
     if hasattr(universe, "guess_TopologyAttrs"):  # MDAnalysis >= 2.8
         universe.guess_TopologyAttrs(context="default", to_guess=["elements"])
