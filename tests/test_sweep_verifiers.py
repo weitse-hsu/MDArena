@@ -157,6 +157,62 @@ def test_verifier_timeout_falls_back_when_unset(tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------
+# mode_timeout / environment_limits / has_solution
+# --------------------------------------------------------------------------
+
+
+def test_mode_timeout_adds_the_agent_budget_only_for_oracle(tmp_path: Path) -> None:
+    """An oracle runs the same work an agent does, so it needs the same budget."""
+    task = make_task(tmp_path, "t", toml="[verifier]\ntimeout_sec = 900.0\n\n[agent]\ntimeout_sec = 3600.0\n")
+    slack = sweep_verifiers.TIMEOUT_SLACK
+    assert sweep_verifiers.mode_timeout(task, "nop") == 900.0 + slack
+    assert sweep_verifiers.mode_timeout(task, "oracle") == 4500.0 + slack
+
+
+def test_mode_timeout_falls_back_when_the_agent_budget_is_unset(tmp_path: Path) -> None:
+    task = make_task(tmp_path, "t", toml="[verifier]\ntimeout_sec = 900.0\n")
+    expected = 900.0 + sweep_verifiers.DEFAULT_AGENT_TIMEOUT + sweep_verifiers.TIMEOUT_SLACK
+    assert sweep_verifiers.mode_timeout(task, "oracle") == expected
+
+
+def test_environment_limits_mirror_task_toml(tmp_path: Path) -> None:
+    """Harbor enforces these, so a solution that outgrows them must fail here too."""
+    task = make_task(tmp_path, "t", toml="[environment]\ncpus = 2\nmemory_mb = 8192\n")
+    assert sweep_verifiers.environment_limits(task) == ["--cpus", "2.0", "--memory", "8192m"]
+
+
+def test_environment_limits_omits_what_the_task_does_not_declare(tmp_path: Path) -> None:
+    assert sweep_verifiers.environment_limits(make_task(tmp_path, "t")) == []
+
+
+def test_has_solution_requires_the_solve_sh_entrypoint(tmp_path: Path) -> None:
+    """A solution/ holding only helper scripts is not runnable, so it does not count."""
+    task = make_task(tmp_path, "t")
+    assert not sweep_verifiers.has_solution(task)
+    (task / "solution").mkdir()
+    assert not sweep_verifiers.has_solution(task)
+    (task / "solution" / "solve.sh").write_text("echo hi\n")
+    assert sweep_verifiers.has_solution(task)
+
+
+def test_every_real_task_with_a_solution_has_a_solve_sh() -> None:
+    """31 of 50 ship a runnable oracle; the sweep must report the other 19 honestly."""
+    root = Path(sweep_verifiers.__file__).resolve().parents[1] / "tasks"
+    tasks = [t for t in sorted(root.iterdir()) if (t / "task.toml").is_file()]
+    with_dir = [t.name for t in tasks if (t / "solution").is_dir()]
+    runnable = [t.name for t in tasks if sweep_verifiers.has_solution(t)]
+    assert len(tasks) == 50
+    # A solution/ without solve.sh would be silently skipped, so the two must agree.
+    assert with_dir == runnable
+    assert len(runnable) == 31
+
+
+def test_oracle_default_concurrency_is_lower_than_nop() -> None:
+    """Every task declares memory_mb = 8192; honouring that is what caps oracle mode."""
+    assert sweep_verifiers.DEFAULT_JOBS["oracle"] < sweep_verifiers.DEFAULT_JOBS["nop"]
+
+
+# --------------------------------------------------------------------------
 # read_scores
 # --------------------------------------------------------------------------
 
@@ -256,6 +312,28 @@ def test_report_flags_the_opposite_direction_in_oracle_mode(capsys) -> None:
     out = capsys.readouterr().out
     assert "scored below 1.0" in out
     assert "1/2 clean" in out
+
+
+def test_report_does_not_count_a_missing_solution_as_a_failure(capsys) -> None:
+    """"Cannot be checked" and "is broken" call for different work, so they are
+    counted apart and the exit code stays clean."""
+    results = [Result("has_one", "ok", score=1.0), Result("has_none", "no-solution")]
+    assert sweep_verifiers.report(results, "oracle") == 0
+    out = capsys.readouterr().out
+    assert "1 task(s) ship no reference solution" in out
+    assert "has_none" in out
+    # Denominator is what was actually checked, not the number of tasks passed in.
+    assert "1/1 clean, 0 flagged, 0 unscored, 1 uncheckable" in out
+
+
+def test_report_flags_a_solution_that_failed_even_with_a_score(capsys) -> None:
+    results = [Result("t", "solution-failed", score=0.4, detail="solve.sh exited 1: boom")]
+    assert sweep_verifiers.report(results, "oracle") == 1
+    out = capsys.readouterr().out
+    assert "solution-failed" in out
+    assert "boom" in out
+    # It has a score, but it is not a clean result and must not be counted as one.
+    assert "0/1 clean" in out
 
 
 def test_report_separates_unscored_tasks_from_low_scoring_ones(capsys) -> None:
