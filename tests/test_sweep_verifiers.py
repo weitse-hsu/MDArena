@@ -1,0 +1,270 @@
+"""Unit tests for scripts/sweep_verifiers.py.
+
+Docker is never invoked here. The parts worth testing are the ones that decide
+*what to run* and *what a result means* - selector matching, the `--with` flags
+lifted out of each task's own test.sh, the reward-file parsing, and the
+flagging rule that differs between nop and oracle mode. The container call
+itself is one `subprocess.run`, and mocking Docker to assert we called Docker
+would test the mock.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import sweep_verifiers
+from sweep_verifiers import Result
+
+
+def make_task(root: Path, name: str, *, test_sh: str | None = None, toml: str | None = None) -> Path:
+    """A task directory with the files sweep_verifiers actually reads."""
+    task = root / name
+    (task / "tests").mkdir(parents=True)
+    (task / "task.toml").write_text(
+        toml if toml is not None else '[verifier]\ntimeout_sec = 900.0\n'
+    )
+    if test_sh is not None:
+        (task / "tests" / "test.sh").write_text(test_sh)
+    return task
+
+
+def boilerplate(extras: str = "") -> str:
+    """The uvx line every task's test.sh carries, optionally with --with flags."""
+    return (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n\n"
+        f"uvx --from 'harbor-rewardkit==0.1.*' {extras}rewardkit /tests\n"
+    )
+
+
+def write_rewards(out: Path, score: float, criteria: list[dict]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "reward.json").write_text(json.dumps({"correctness": score}))
+    (out / "reward-details.json").write_text(
+        json.dumps({"correctness": {"score": score, "criteria": criteria, "kind": "programmatic"}})
+    )
+
+
+# --------------------------------------------------------------------------
+# task_dirs
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def tasks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    root = tmp_path / "tasks"
+    root.mkdir()
+    for name in ("03_id_bp_resid", "13_hydration", "31_na_conductance", "31b_unrelated"):
+        make_task(root, name)
+    # No task.toml, so not a task - a stray directory must not be swept.
+    (root / "README_assets").mkdir()
+    monkeypatch.setattr(sweep_verifiers, "TASKS_DIR", root)
+    return root
+
+
+def test_task_dirs_returns_everything_sorted_when_unfiltered(tasks: Path) -> None:
+    assert [p.name for p in sweep_verifiers.task_dirs([])] == [
+        "03_id_bp_resid",
+        "13_hydration",
+        "31_na_conductance",
+        "31b_unrelated",
+    ]
+
+
+def test_task_dirs_ignores_directories_without_a_task_toml(tasks: Path) -> None:
+    assert "README_assets" not in [p.name for p in sweep_verifiers.task_dirs([])]
+
+
+def test_task_dirs_matches_a_bare_number_as_a_prefix(tasks: Path) -> None:
+    # "31" must not drag in 31b_unrelated, and must not match 13 either.
+    assert [p.name for p in sweep_verifiers.task_dirs(["31"])] == ["31_na_conductance"]
+
+
+def test_task_dirs_accepts_a_full_name_and_a_substring(tasks: Path) -> None:
+    assert [p.name for p in sweep_verifiers.task_dirs(["13_hydration"])] == ["13_hydration"]
+    assert [p.name for p in sweep_verifiers.task_dirs(["conductance"])] == ["31_na_conductance"]
+
+
+def test_task_dirs_deduplicates_overlapping_selectors(tasks: Path) -> None:
+    selected = sweep_verifiers.task_dirs(["31", "31_na_conductance", "conductance"])
+    assert [p.name for p in selected] == ["31_na_conductance"]
+
+
+def test_task_dirs_rejects_a_selector_matching_nothing(tasks: Path) -> None:
+    with pytest.raises(SystemExit, match="no task matches"):
+        sweep_verifiers.task_dirs(["99"])
+
+
+# --------------------------------------------------------------------------
+# verifier_extras
+# --------------------------------------------------------------------------
+
+
+def test_verifier_extras_is_empty_for_the_plain_boilerplate(tmp_path: Path) -> None:
+    task = make_task(tmp_path, "t", test_sh=boilerplate())
+    assert sweep_verifiers.verifier_extras(task) == []
+
+
+def test_verifier_extras_reads_bare_quoted_and_repeated_flags(tmp_path: Path) -> None:
+    task = make_task(tmp_path, "t", test_sh=boilerplate("--with MDAnalysis --with 'matplotlib' "))
+    assert sweep_verifiers.verifier_extras(task) == ["MDAnalysis", "matplotlib"]
+
+
+def test_verifier_extras_ignores_lines_that_are_not_the_uvx_call(tmp_path: Path) -> None:
+    script = (
+        "# uvx --with numpy would be wrong to pick up from a comment\n"
+        "echo 'rewardkit runs below'\n"
+        + boilerplate("--with pandas ")
+    )
+    task = make_task(tmp_path, "t", test_sh=script)
+    assert sweep_verifiers.verifier_extras(task) == ["pandas"]
+
+
+def test_verifier_extras_tolerates_a_missing_test_sh(tmp_path: Path) -> None:
+    assert sweep_verifiers.verifier_extras(make_task(tmp_path, "t")) == []
+
+
+def test_every_real_task_parses() -> None:
+    """The flags come from test.sh, so a real task adding one is swept with it."""
+    root = Path(sweep_verifiers.__file__).resolve().parents[1] / "tasks"
+    parsed = {t.name: sweep_verifiers.verifier_extras(t) for t in sorted(root.iterdir()) if (t / "task.toml").is_file()}
+    assert len(parsed) == 50
+    # Spot-check the three shapes that appear in the tree: none, bare, quoted.
+    assert parsed["03_id_bp_resid"] == []
+    assert parsed["31_traj_ana_na_conductance_6nq0"] == ["pandas"]
+    assert parsed["12_xtal_waters"] == ["MDAnalysis"]
+    # Nothing may parse to an empty or flag-shaped package name.
+    for name, extras in parsed.items():
+        assert all(pkg and not pkg.startswith("-") for pkg in extras), name
+
+
+# --------------------------------------------------------------------------
+# verifier_timeout
+# --------------------------------------------------------------------------
+
+
+def test_verifier_timeout_reads_task_toml(tmp_path: Path) -> None:
+    task = make_task(tmp_path, "t", toml="[verifier]\ntimeout_sec = 1800.0\n")
+    assert sweep_verifiers.verifier_timeout(task) == 1800.0
+
+
+def test_verifier_timeout_falls_back_when_unset(tmp_path: Path) -> None:
+    task = make_task(tmp_path, "t", toml="[task]\nname = 'x'\n")
+    assert sweep_verifiers.verifier_timeout(task) == sweep_verifiers.DEFAULT_VERIFIER_TIMEOUT
+
+
+# --------------------------------------------------------------------------
+# read_scores
+# --------------------------------------------------------------------------
+
+
+def test_read_scores_reports_none_when_no_reward_json_was_written(tmp_path: Path) -> None:
+    """The failure the sweep exists to find: a raising criterion writes nothing."""
+    assert sweep_verifiers.read_scores(tmp_path) == (None, {}, {})
+
+
+def test_read_scores_returns_zero_and_no_criteria_for_a_clean_nop(tmp_path: Path) -> None:
+    write_rewards(tmp_path, 0.0, [
+        {"name": "file_exists:outputs/a.csv", "value": 0.0, "weight": 0.0},
+        {"name": "answer_matches_reference", "value": 0.0, "weight": 1.0},
+    ])
+    assert sweep_verifiers.read_scores(tmp_path) == (0.0, {}, {})
+
+
+def test_read_scores_separates_raw_value_from_weighted_contribution(tmp_path: Path) -> None:
+    write_rewards(tmp_path, 0.5, [
+        {"name": "file_not_exists:outputs/traj.xtc", "value": 1.0, "weight": 1.0},
+        {"name": "file_exists:final_answer.txt", "value": 1.0, "weight": 0.0},
+        {"name": "partial", "value": 0.25, "weight": 2.0},
+    ])
+    score, raw, weighted = sweep_verifiers.read_scores(tmp_path)
+    assert score == 0.5
+    assert raw == {"file_not_exists:outputs/traj.xtc": 1.0, "file_exists:final_answer.txt": 1.0, "partial": 0.25}
+    # A criterion kept at weight 0 is visible but contributes nothing - that is
+    # the distinction the report needs in order to rank findings.
+    assert weighted["file_exists:final_answer.txt"] == 0.0
+    assert weighted["partial"] == 0.5
+
+
+def test_read_scores_still_reports_the_score_without_a_details_file(tmp_path: Path) -> None:
+    """reward.json is what Harbor records; details are a nicety for the report."""
+    (tmp_path / "reward.json").write_text(json.dumps({"correctness": 0.0}))
+    assert sweep_verifiers.read_scores(tmp_path) == (0.0, {}, {})
+
+
+def test_read_scores_survives_a_malformed_details_file(tmp_path: Path) -> None:
+    write_rewards(tmp_path, 0.0, [])
+    (tmp_path / "reward-details.json").write_text(
+        json.dumps({"correctness": {"criteria": ["junk", {"name": "real", "value": 1.0, "weight": 1.0}]}})
+    )
+    score, raw, _ = sweep_verifiers.read_scores(tmp_path)
+    assert score == 0.0
+    assert raw == {"real": 1.0}
+
+
+def test_read_scores_skips_criteria_with_unusable_values(tmp_path: Path) -> None:
+    write_rewards(tmp_path, 0.0, [
+        {"name": "missing_value", "weight": 1.0},
+        {"name": "text_value", "value": "n/a", "weight": 1.0},
+        {"name": "real", "value": 1.0, "weight": 1.0},
+    ])
+    _, raw, _ = sweep_verifiers.read_scores(tmp_path)
+    assert raw == {"real": 1.0}
+
+
+# --------------------------------------------------------------------------
+# _last_error
+# --------------------------------------------------------------------------
+
+
+def test_last_error_prefers_the_traceback() -> None:
+    log = "resolving\nTraceback (most recent call last):\n  File x\n  line y\nKeyError: 'ion_id'\n"
+    assert "KeyError: 'ion_id'" in sweep_verifiers._last_error(log)
+    assert "resolving" not in sweep_verifiers._last_error(log)
+
+
+def test_last_error_falls_back_to_the_tail() -> None:
+    assert sweep_verifiers._last_error("a\n\nb\nc\n") == "a | b | c"
+
+
+# --------------------------------------------------------------------------
+# report
+# --------------------------------------------------------------------------
+
+
+def test_report_is_clean_when_every_task_scores_zero_in_nop_mode(capsys) -> None:
+    results = [Result("a", "ok", score=0.0), Result("b", "ok", score=0.0)]
+    assert sweep_verifiers.report(results, "nop") == 0
+    assert "2/2 clean" in capsys.readouterr().out
+
+
+def test_report_flags_a_nonzero_nop_score_and_names_the_criterion(capsys) -> None:
+    results = [Result("a", "ok", score=0.5, nonzero={"file_not_exists:x": 1.0}, weighted={"file_not_exists:x": 1.0})]
+    assert sweep_verifiers.report(results, "nop") == 1
+    out = capsys.readouterr().out
+    assert "scored above zero on an empty workspace" in out
+    assert "file_not_exists:x" in out
+
+
+def test_report_flags_the_opposite_direction_in_oracle_mode(capsys) -> None:
+    """The same harness, the inverted rule: an oracle below 1.0 is the finding."""
+    results = [Result("a", "ok", score=0.0), Result("b", "ok", score=1.0)]
+    assert sweep_verifiers.report(results, "oracle") == 1
+    out = capsys.readouterr().out
+    assert "scored below 1.0" in out
+    assert "1/2 clean" in out
+
+
+def test_report_separates_unscored_tasks_from_low_scoring_ones(capsys) -> None:
+    results = [
+        Result("crashed", "no-reward", detail="exit 1: KeyError: 'ion_id'"),
+        Result("fine", "ok", score=0.0),
+    ]
+    assert sweep_verifiers.report(results, "nop") == 1
+    out = capsys.readouterr().out
+    assert "1 task(s) produced no usable score" in out
+    assert "KeyError: 'ion_id'" in out
+    assert "1/2 clean, 0 flagged, 1 unscored" in out
