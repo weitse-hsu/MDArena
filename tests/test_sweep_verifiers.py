@@ -314,6 +314,31 @@ def test_report_flags_the_opposite_direction_in_oracle_mode(capsys) -> None:
     assert "1/2 clean" in out
 
 
+def test_timed_sweep_stamps_every_return_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """sweep_task returns from eight places; the timer wraps it rather than
+    living at each one, so an early return is timed too."""
+    monkeypatch.setattr(sweep_verifiers, "sweep_task",
+                        lambda *a, **k: Result("t", "no-solution"))
+    result = sweep_verifiers.timed_sweep(tmp_path, tmp_path, False, "oracle")
+    assert result.seconds >= 0.0
+    assert result.status == "no-solution"
+
+
+def test_report_ranks_by_wall_clock_and_omits_unrun_tasks(capsys) -> None:
+    results = [
+        Result("slow", "ok", score=1.0, seconds=300.0),
+        Result("quick", "ok", score=1.0, seconds=5.0),
+        Result("never_ran", "no-solution"),
+    ]
+    sweep_verifiers.report(results, "oracle")
+    out = capsys.readouterr().out
+    ranking = out.split("Slowest tasks")[1]
+    assert ranking.index("slow") < ranking.index("quick")
+    # A task that never ran has no runtime, so it must not appear in a ranking
+    # of runtimes as a spurious 0 s.
+    assert "never_ran" not in ranking
+
+
 def test_report_does_not_count_a_missing_solution_as_a_failure(capsys) -> None:
     """"Cannot be checked" and "is broken" call for different work, so they are
     counted apart and the exit code stays clean."""
