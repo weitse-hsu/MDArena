@@ -664,7 +664,11 @@ def _validate_cross_references(
         if not external:
             tracked = _git_tracked_names(str(expected_dir))
             for pathlib_join, string_path in EXPECTED_OUTPUT_REF_RE.findall(checks_text):
-                name = pathlib_join or string_path
+                # A path written in prose ends the sentence, and the pattern
+                # cannot exclude a trailing "." without also rejecting the
+                # extension. Strip sentence punctuation from the unquoted form
+                # only - inside quotes it is part of the filename.
+                name = pathlib_join or string_path.rstrip(".,;:")
                 if tracked is not None:
                     missing = not _covers(tracked, name)
                     reason = "is not tracked in git"
