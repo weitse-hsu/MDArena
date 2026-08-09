@@ -188,6 +188,12 @@ def author_initials(task: Path) -> str:
     return ", ".join("".join(part[0] for part in re.split(r"[\s-]+", n) if part).upper() for n in people) or "?"
 
 
+# Both spellings are in use: 20 tasks say `expected_outputs/`, and
+# `31_traj_ana_na_conductance_6nq0` says `reference/`. Looking for only the
+# first reported 31 as having no stored answer when it has two.
+REFERENCE_DIR_NAMES = ("expected_outputs", "reference")
+
+
 def expected_outputs(task: Path) -> tuple[list[str], bool]:
     """Stored reference outputs, and whether `checks.py` ever mentions them.
 
@@ -207,12 +213,16 @@ def expected_outputs(task: Path) -> tuple[list[str], bool]:
     A task with no substantive check but a reference already on disk is the
     cheapest of all to fix, which is why this belongs next to the flags.
     """
-    directory = task / "tests" / "correctness" / "expected_outputs"
-    if not directory.is_dir():
+    correctness = task / "tests" / "correctness"
+    directories = [d for name in REFERENCE_DIR_NAMES if (d := correctness / name).is_dir()]
+    if not directories:
         return [], False
-    files = sorted(str(p.relative_to(directory)) for p in directory.rglob("*") if p.is_file())
-    checks = task / "tests" / "correctness" / "checks.py"
-    referenced = checks.is_file() and "expected_outputs" in checks.read_text(encoding="utf-8")
+    files = sorted(
+        f"{d.name}/{p.relative_to(d)}" for d in directories for p in d.rglob("*") if p.is_file()
+    )
+    checks = correctness / "checks.py"
+    text = checks.read_text(encoding="utf-8") if checks.is_file() else ""
+    referenced = any(d.name in text for d in directories)
     return files, referenced
 
 
@@ -227,8 +237,6 @@ def flags(scan: weights.TaskScan, runs: TaskRuns | None, task: Path | None = Non
                 f"UNUSED REFERENCE - expected_outputs/ ships {len(stored)} file(s) that checks.py "
                 f"never reads: {', '.join(stored)}"
             )
-        elif stored:
-            notes.append(f"expected_outputs/ present and consulted: {', '.join(stored)}")
     if scan.fraction >= 0.5:
         notes.append(f"{scan.fraction:.0%} of correctness weight is participation")
     if not runs or not runs.all_scores:
@@ -310,7 +318,16 @@ def contents(ordered: list[Path], scans: dict[str, weights.TaskScan], runs: dict
 
 
 def render(task: Path, scan: weights.TaskScan, runs: TaskRuns | None) -> str:
-    out = [f"## {task.name}", ""]
+    stored, referenced = expected_outputs(task)
+    ref_state = "none" if not stored else ("used" if referenced else "**UNUSED**")
+    out = [
+        f"## {task.name}",
+        "",
+        f"**ref:** {ref_state} &nbsp;·&nbsp; **share:** {scan.fraction:.0%} &nbsp;·&nbsp; "
+        f"**real_checks:** {scan.weight('substantive'):g} &nbsp;·&nbsp; "
+        f"**author:** {author_initials(task)}",
+        "",
+    ]
 
     if found := flags(scan, runs, task):
         out += ["**Flags**", ""] + [f"- {f}" for f in found] + [""]
@@ -320,6 +337,18 @@ def render(task: Path, scan: weights.TaskScan, runs: TaskRuns | None) -> str:
         # Blank lines must carry the marker too, or the blockquote fragments.
         quoted = textwrap.indent(instruction.read_text(encoding="utf-8").strip(), "> ", lambda _line: True)
         out += ["**Asks for**", "", quoted, ""]
+
+    if stored:
+        state = "read by checks.py" if referenced else "**never read by checks.py**"
+        out += [f"**Stored reference** ({state})", ""]
+        out += [f"- `tests/correctness/{name}`" for name in stored]
+        out.append("")
+    else:
+        out += [
+            "**Stored reference:** none. Any check must recompute the answer from the inputs "
+            "or assert a property of the output.",
+            "",
+        ]
 
     out += [
         "**Correctness criteria** "

@@ -464,14 +464,29 @@ def base_image_digests() -> dict[str, str]:
     apart three times; a second copy of the list is the same mistake in
     miniature, and the sweep refuses to start when a named image is absent, so a
     stale copy here would block every run after a base is added or removed.
+
+    Resolved two ways because one of them is not reliable. On 2026-08-09 a
+    working `mdarena:latest` - listed by `docker images`, runnable by
+    `docker run`, inspectable by its ID, and reporting that very tag in its own
+    `RepoTags` - made `docker image inspect mdarena:latest` fail with "No such
+    image" on some invocations and succeed on others. The sweep refuses to start
+    when a base image is absent, so a flapping tag lookup meant a false "not
+    built" and no sweep at all. `docker images --filter reference=` resolves the
+    same tag through a different code path and did not flap, so it is the
+    fallback; only when *both* fail is the image genuinely missing.
     """
     digests = {}
     for image in sorted(KNOWN_BASE_IMAGES):
-        proc = subprocess.run(
+        digest = ""
+        for command in (
             ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
-            capture_output=True, text=True,
-        )
-        digests[image] = proc.stdout.strip() if proc.returncode == 0 else "missing"
+            ["docker", "images", "--no-trunc", "--format", "{{.ID}}", "--filter", f"reference={image}"],
+        ):
+            proc = subprocess.run(command, capture_output=True, text=True)
+            digest = proc.stdout.strip().splitlines()[0] if proc.returncode == 0 and proc.stdout.strip() else ""
+            if digest:
+                break
+        digests[image] = digest or "missing"
     return digests
 
 

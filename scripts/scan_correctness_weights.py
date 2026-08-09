@@ -227,7 +227,7 @@ def report(scans: list[TaskScan], *, verbose: bool) -> None:
     total = len(clean)
     print()
     print(f"{sum(1 for s in clean if s.fraction >= 1.0):>3} of {total} tasks measure nothing but file creation")
-    print(f"{sum(1 for s in clean if s.fraction >= 0.5):>3} of {total} award at least half their correctness for presence")
+    print(f"{sum(1 for s in clean if s.fraction >= 0.5):>3} of {total} award half or more for presence")
     print(f"{sum(1 for s in clean if s.fraction > 0.0):>3} of {total} award any")
     if failed := [s for s in scans if s.error]:
         print(f"{len(failed):>3} could not be scanned: {', '.join(s.task for s in failed)}")
