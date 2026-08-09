@@ -123,6 +123,16 @@ class TaskScan:
         """Share of correctness weight awarded for presence rather than content."""
         return self.weight("participation", "weak") / self.total if self.total else 0.0
 
+    @property
+    def substantive_zero(self) -> bool:
+        """No criterion inspects content, so reweighting cannot fix this task.
+
+        The distinction matters for planning: a task with a substantive check and
+        a diluting presence check is a bookkeeping fix, while this one needs a
+        verifier written before there is anything to weight.
+        """
+        return bool(self.registrations) and self.weight("substantive") == 0.0
+
 
 class _Recorder:
     """Stands in for the `rewardkit` module while `checks.py` imports."""
