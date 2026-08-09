@@ -100,12 +100,12 @@ def timed_out(trial: Path) -> bool:
         return False
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("jobs", nargs="+", type=Path, help="Harbor jobs directories to scan")
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--sort", choices=("used", "task", "timeouts"), default="used")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     limits = configured_limits(args.repo)
     if not limits:
