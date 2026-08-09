@@ -132,13 +132,20 @@ def test_every_real_task_parses() -> None:
     root = Path(sweep_verifiers.__file__).resolve().parents[1] / "tasks"
     parsed = {t.name: sweep_verifiers.verifier_extras(t) for t in sorted(root.iterdir()) if (t / "task.toml").is_file()}
     assert len(parsed) == 50
-    # Spot-check the three shapes that appear in the tree: none, bare, quoted.
+    # Spot-check the shapes that appear in the tree: none, one pinned, two pinned.
+    # The version must survive parsing - the sweep passes these straight to
+    # `uvx --with`, so dropping the pin here would grade against a different
+    # resolution than the real verifier gets.
     assert parsed["03_id_bp_resid"] == []
-    assert parsed["31_traj_ana_na_conductance_6nq0"] == ["pandas"]
-    assert parsed["12_xtal_waters"] == ["MDAnalysis"]
-    # Nothing may parse to an empty or flag-shaped package name.
+    assert parsed["31_traj_ana_na_conductance_6nq0"] == ["pandas==2.3.3"]
+    assert parsed["12_xtal_waters"] == ["MDAnalysis==2.9.0"]
+    assert parsed["23_a2ar_membrane_equilibration"] == ["MDAnalysis==2.9.0", "matplotlib==3.8.4"]
+    # Nothing may parse to an empty or flag-shaped package name, and every
+    # scientific dependency must carry a version - an unpinned one resolves
+    # fresh from PyPI on every verify call and lets grading drift silently.
     for name, extras in parsed.items():
         assert all(pkg and not pkg.startswith("-") for pkg in extras), name
+        assert all("==" in pkg for pkg in extras), f"{name} has an unpinned --with: {extras}"
 
 
 # --------------------------------------------------------------------------
