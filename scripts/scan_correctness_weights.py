@@ -208,15 +208,15 @@ def task_dirs() -> list[Path]:
 
 def report(scans: list[TaskScan], *, verbose: bool) -> None:
     ranked = sorted(scans, key=lambda s: (-s.fraction, s.task))
-    print(f"{'share':>6}  {'pres':>5} {'weak':>5} {'subst':>6} {'total':>6}  task")
+    print(f"{'share':>6}  {'presence':>9} {'weak':>5} {'content':>8} {'total':>6}  task")
     print("-" * 78)
     for scan in ranked:
         if scan.error:
-            print(f"{'-':>6}  {'':>5} {'':>5} {'':>6} {'':>6}  {scan.task}  [{scan.error}]")
+            print(f"{'-':>6}  {'':>9} {'':>5} {'':>8} {'':>6}  {scan.task}  [{scan.error}]")
             continue
         print(
-            f"{scan.fraction:6.2f}  {scan.weight('participation'):5.1f} {scan.weight('weak'):5.1f} "
-            f"{scan.weight('substantive'):6.1f} {scan.total:6.1f}  {scan.task}"
+            f"{scan.fraction:6.2f}  {scan.weight('participation'):9.1f} {scan.weight('weak'):5.1f} "
+            f"{scan.weight('substantive'):8.1f} {scan.total:6.1f}  {scan.task}"
         )
         if verbose:
             for registration in scan.registrations:
