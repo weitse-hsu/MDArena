@@ -208,7 +208,7 @@ def task_dirs() -> list[Path]:
 
 def report(scans: list[TaskScan], *, verbose: bool) -> None:
     ranked = sorted(scans, key=lambda s: (-s.fraction, s.task))
-    print(f"{'share':>6}  {'presence':>9} {'weak':>5} {'content':>8} {'total':>6}  task")
+    print(f"{'share':>6}  {'presence':>9} {'weak':>5} {'real':>8} {'total':>6}  task")
     print("-" * 78)
     for scan in ranked:
         if scan.error:

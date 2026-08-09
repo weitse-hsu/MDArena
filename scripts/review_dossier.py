@@ -48,6 +48,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 import sys
 import textwrap
 from collections import defaultdict
@@ -171,6 +172,22 @@ def presence_names(scan: weights.TaskScan) -> set[str]:
     return names
 
 
+def author_initials(task: Path) -> str:
+    """Initials of the task's authors, from `[task].authors` in task.toml.
+
+    Hyphenated given names count as two initials, matching how the manuscript
+    writes them, so "Wei-Tse Hsu" is WTH rather than WH.
+    """
+    config = task / "task.toml"
+    if not config.is_file():
+        return "?"
+    block = re.search(r"authors\s*=\s*\[(.*?)\]", config.read_text(encoding="utf-8"), re.S)
+    if not block:
+        return "?"
+    people = re.findall(r'name\s*=\s*"([^"]+)"', block.group(1))
+    return ", ".join("".join(part[0] for part in re.split(r"[\s-]+", n) if part).upper() for n in people) or "?"
+
+
 def expected_outputs(task: Path) -> tuple[list[str], bool]:
     """Stored reference outputs, and whether `checks.py` ever mentions them.
 
@@ -202,7 +219,7 @@ def expected_outputs(task: Path) -> tuple[list[str], bool]:
 def flags(scan: weights.TaskScan, runs: TaskRuns | None, task: Path | None = None) -> list[str]:
     sharp, notes = [], []
     if scan.substantive_zero:
-        sharp.append("NO CONTENT CHECK - correctness measures file creation only")
+        sharp.append("NO REAL CHECKS - nothing looks at whether the files are correct")
     if task is not None:
         stored, referenced = expected_outputs(task)
         if stored and not referenced:
@@ -238,7 +255,7 @@ def flags(scan: weights.TaskScan, runs: TaskRuns | None, task: Path | None = Non
 # Compact labels for the contents table. The long form stays in each section;
 # here the point is to scan 50 rows and pick where to start.
 FLAG_TAGS = (
-    ("NO CONTENT CHECK", "no-content"),
+    ("NO REAL CHECKS", "no-real-checks"),
     ("ALWAYS FAILED", "always-failed"),
     ("NEVER FAILED", "never-failed"),
     ("NO SPREAD", "no-spread"),
@@ -258,7 +275,7 @@ def contents(ordered: list[Path], scans: dict[str, weights.TaskScan], runs: dict
         "| `share` | fraction of the task's correctness weight awarded for **creating a file**, "
         "whatever is in it. 100% means an agent that writes empty files at the expected paths "
         "scores 1.0. |",
-        "| `content` | total weight of criteria that **inspect content** - `@criterion` functions, "
+        "| `real_checks` | how many checks actually look at whether the file is **correct** - `@criterion` functions, "
         "`command_succeeds`, and `file_contains_regex` with a real pattern. Weight, not a count, "
         "so a criterion set to `weight=0.0` adds nothing. **`0` means the task needs a verifier "
         "written; anything above 0 means it has real checks that are merely outvoted, and "
@@ -267,21 +284,26 @@ def contents(ordered: list[Path], scans: dict[str, weights.TaskScan], runs: dict
         "`-` = no such directory, nothing stored to compare against. `used` = present and "
         "consulted. `UNUSED` = present but never read, so the stored answer could be stale and "
         "nothing would say. |",
+        "| `author` | author initials, from `[task].authors`. |",
+        "| `status` | **blank on purpose.** Filled in by hand as each task is reviewed - this file is a "
+        "progress tracker, and nothing here is qualified to judge whether a check is scientifically "
+        "sound. |",
         "| `flags` | suspicions, not findings. Each is explained in the section it belongs to. |",
         "",
-        "| task | share | content | ref | flags |",
-        "|---|---:|---:|:-:|---|",
+        "| task | author | status | share | real_checks | ref | flags |",
+        "|---|:-:|---|---:|---:|:-:|---|",
     ]
     for task in ordered:
         scan = scans[task.name]
         found = flags(scan, runs.get(task.name), task)
         stored, referenced = expected_outputs(task)
-        ref = "-" if not stored else ("used" if referenced else "**UNUSED**")
+        ref = "none" if not stored else ("used" if referenced else "**UNUSED**")
         tags = [tag for needle, tag in FLAG_TAGS if any(needle in f for f in found)]
         anchor = task.name.lower()
         out.append(
-            f"| [{task.name}](#{anchor}) | {scan.fraction:.0%} | "
-            f"{scan.weight('substantive'):g} | {ref} | {' '.join(f'`{t}`' for t in tags)} |"
+            f"| [{task.name}](#{anchor}) | {author_initials(task)} |  | "
+            f"{scan.fraction:.0%} | {scan.weight('substantive'):g} | {ref} | "
+            f"{' '.join(f'`{t}`' for t in tags)} |"
         )
     out.append("")
     return "\n".join(out)
