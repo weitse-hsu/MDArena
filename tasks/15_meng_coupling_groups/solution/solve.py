@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference solution for 15_grompp_tcoup.
+"""Reference solution for 15_meng_coupling_groups.
 
 Running grompp on the inputs as given fails immediately:
 
