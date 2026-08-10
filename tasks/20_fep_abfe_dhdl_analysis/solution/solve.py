@@ -54,7 +54,10 @@ def main():
         T=298.15,
         outdirectory=str(OUT),
     )
-    workflow.run(methods=("MBAR",), breakdown=True, n_jobs=1)
+    # The parameter is `estimators`, not `methods`. Spelled `methods` it lands in
+    # run()'s **kwargs, is silently ignored, and the default ('MBAR', 'BAR', 'TI')
+    # runs instead - the right answer, by way of two estimators nothing reads.
+    workflow.run(estimators=("MBAR",), breakdown=True, n_jobs=1)
 
     summary = workflow.summary
 

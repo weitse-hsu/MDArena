@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-uvx --from 'harbor-rewardkit==0.1.*' rewardkit /tests
+uvx --python 3.12 --from 'harbor-rewardkit==0.1.*' --with 'rdkit==2026.3.5' rewardkit /tests
 python - <<'REWARD_GATE'
 import json
 import sys
