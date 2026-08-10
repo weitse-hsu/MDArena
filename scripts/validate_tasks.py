@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import hashlib
 import importlib.util
 import re
 import subprocess
@@ -866,6 +867,45 @@ TASK_INDEX_ROW_RE = re.compile(
 )
 
 
+def _shared_helper_errors(task_dirs: list[Path]) -> list[str]:
+    """Same-named verifier helpers in different tasks must be byte-identical.
+
+    Each task's `tests/` tree is mounted on its own at `/tests`, so a helper
+    several tasks rely on exists as one copy per task and nothing keeps those
+    copies in step. `helpers/csv_checks.py` sat in eight tasks at once, and a
+    crash-on-malformed-input bug in it was found and fixed one task at a time -
+    every fix leaving the other seven behind, with nothing to say so. Twelve
+    tasks in this dataset carry a comment describing that same class of bug
+    being hit and patched in isolation.
+
+    Grouping is by filename, not content: two tasks that genuinely need
+    different helpers should give them different names.
+    """
+    by_name: dict[str, dict[str, list[str]]] = {}
+    for task_dir in task_dirs:
+        helpers_dir = task_dir / "tests" / "correctness" / "helpers"
+        if not helpers_dir.is_dir():
+            continue
+        for helper in sorted(helpers_dir.glob("*.py")):
+            digest = hashlib.sha256(helper.read_bytes()).hexdigest()
+            by_name.setdefault(helper.name, {}).setdefault(digest, []).append(task_dir.name)
+
+    errors = []
+    for name, groups in sorted(by_name.items()):
+        if len(groups) < 2:
+            continue
+        described = "; ".join(
+            f"{digest[:8]} in {', '.join(tasks)}" for digest, tasks in sorted(groups.items())
+        )
+        errors.append(
+            f"tests/correctness/helpers/{name} has {len(groups)} different versions across "
+            f"the tasks that share the name ({described}). Copies of a shared verifier "
+            f"helper must stay byte-identical, so that fixing one fixes all of them; give "
+            f"a genuinely different helper a different name."
+        )
+    return errors
+
+
 def _task_index_errors(task_dirs: list[Path]) -> list[str]:
     """Check `tasks/README.md` against the `[metadata]` it mirrors.
 
@@ -935,6 +975,7 @@ def main() -> int:
     for task_dir in task_dirs:
         errors.extend(_validate_task(task_dir, external_inputs))
     errors.extend(_task_index_errors(task_dirs))
+    errors.extend(_shared_helper_errors(task_dirs))
 
     if errors:
         print("Task validation failed:\n")
