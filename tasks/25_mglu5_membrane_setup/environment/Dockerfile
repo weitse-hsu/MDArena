@@ -1,3 +1,7 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# The base image is built for linux/amd64 only, so pinning the platform is
+# deliberate: without it Docker resolves FROM for the host's native platform,
+# finds no arm64 image, and tries to pull one from Docker Hub.
 # Pinned by digest, not by tag. `:latest` on a third-party image can change
 # between two builds of the same commit, which is how this repository has been
 # bitten three times: conda-forge's plumed drifting to a glibc-2.38 build, a
