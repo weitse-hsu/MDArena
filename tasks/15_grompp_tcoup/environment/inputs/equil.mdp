@@ -1,44 +1,41 @@
-; Production MD - 1 ns
-title       = T4 Lysozyme production MD
-
-integrator  = md
-nsteps      = 500000
-dt          = 0.002
-
-nstxout     = 0
-nstvout     = 0
-nstfout     = 0
-nstlog      = 5000
-nstenergy   = 5000
-nstxout-compressed = 5000
-compressed-x-grps  = System
-
-cutoff-scheme   = Verlet
-ns_type         = grid
-nstlist         = 10
-rcoulomb        = 1.0
-rvdw            = 1.0
-coulombtype     = PME
-pme-order       = 4
-fourierspacing  = 0.16
-
-tcoupl      = berendsen
-tc-grps     = Protein Protein
-tau_t       = 0.1   0.1
-ref_t       = 300   300
-
-pcoupl          = Parrinello-Rahman
-pcoupltype      = isotropic
-tau_p           = 2.0
-ref_p           = 1.0
-compressibility = 4.5e-5
-
-pbc         = xyz
-DispCorr    = EnerPres
-
-gen_vel     = no
-
-constraints         = h-bonds
-constraint-algorithm = LINCS
-lincs-iter          = 1
-lincs-order         = 4
+define                  = -DPOSRES -DPOSRES_FC_BB=50.0 -DPOSRES_FC_SC=0.0 -DPOSRES_FC_LIPID=0.0 -DDIHRES -DDIHRES_FC=0.0
+integrator              = md
+dt                      = 0.002
+nsteps                  = 250000
+nstxout-compressed      = 5000
+nstxout                 = 0
+nstvout                 = 0
+nstfout                 = 0
+nstcalcenergy           = 100
+nstenergy               = 1000
+nstlog                  = 1000
+;
+cutoff-scheme           = Verlet
+nstlist                 = 20
+rlist                   = 1.2
+vdwtype                 = Cut-off
+vdw-modifier            = Force-switch
+rvdw_switch             = 1.0
+rvdw                    = 1.2
+coulombtype             = PME
+rcoulomb                = 1.2
+;
+tcoupl                  = v-rescale
+tc_grps                 = SOLU MEMB SOLV
+tau_t                   = 1.0 1.0 1.0
+ref_t                   = 310 310 310
+;
+pcoupl                  = C-rescale
+pcoupltype              = semiisotropic 
+tau_p                   = 5.0
+compressibility         = 4.5e-5  4.5e-5
+ref_p                   = 1.0     1.0
+refcoord_scaling        = com
+;
+constraints             = h-bonds
+constraint_algorithm    = LINCS
+continuation            = yes
+;
+nstcomm                 = 100
+comm_mode               = linear
+comm_grps               = SOLU_MEMB SOLV
