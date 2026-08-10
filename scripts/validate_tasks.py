@@ -669,6 +669,14 @@ def _validate_cross_references(
                 # rejecting the extension. Strip that trailing punctuation from
                 # the unquoted form only - inside quotes it is part of the name.
                 name = pathlib_join or string_path.rstrip(".,;:`\'\"")
+                # Prose that names the directory rather than a file in it -
+                # "compared against `expected_outputs/`" - leaves nothing behind
+                # once the trailing punctuation comes off. There is no file being
+                # referred to, so there is nothing to look for; reporting it says
+                # "expected_outputs/ is not tracked in git", which is both
+                # confusing and false, since a directory never is.
+                if not name:
+                    continue
                 if tracked is not None:
                     missing = not _covers(tracked, name)
                     reason = "is not tracked in git"
