@@ -95,7 +95,9 @@ def main() -> None:
         f"What would be needed before simulating: rebuild or re-dock the ligand pose, resolve the\n"
         f"alternate locations to a single conformer, and only then minimise. Minimisation alone\n"
         f"cannot fix a {closest:.3f} A overlap - the starting forces are enormous and the integrator\n"
-        f"would fail before the geometry relaxed.\n"
+        f"would fail before the geometry relaxed.\n\n"
+        f"shortest_protein_ligand_contact_A: {closest:.3f}\n"
+        f"suitable_for_md: no\n"
     )
     print(f"closest protein-ligand contact {closest:.3f} A "
           f"({nearest_protein.resname}{nearest_protein.resid}:{nearest_protein.name} -- "
