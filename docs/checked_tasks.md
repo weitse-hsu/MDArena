@@ -1,7 +1,7 @@
 - Tasks checked by WTH: 
   - 01, 02, 03, 04, 05, 06, 07, 08, 09, 10
   - 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
-  - 22, 23, 25, 26, 27, 29
+  - 22, 23, 25, 26, 27, 29, 30
   - 31, 38, 40,
   - 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
 - Tasks for NMA to fix
@@ -50,4 +50,3 @@
     I haven't changed anything in the task.
     ```
 - Tasks for KV to help check: 28
-- Tasks for MS to help check: 30

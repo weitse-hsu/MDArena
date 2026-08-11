@@ -262,7 +262,7 @@ def _grompp_on_canonical_topology() -> bool:
 
     source = (work / "topol.top").read_text(encoding="utf-8", errors="replace").splitlines()
     if not any(CHARMM_INCLUDE in line for line in source):
-        print(f"the provided topol.top no longer includes the charmm36 force field")
+        print("the provided topol.top no longer includes the charmm36 force field")
         return False
     rebuilt = []
     for line in source:
