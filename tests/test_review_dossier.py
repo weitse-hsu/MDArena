@@ -273,7 +273,7 @@ def test_expected_outputs_present_and_referenced(tmp_path: Path) -> None:
 
 
 def test_expected_outputs_present_but_never_read_is_flagged(tmp_path: Path) -> None:
-    """A stored answer nothing consults - 42's defect, and still live on 24."""
+    """A stored answer nothing consults should be flagged."""
     task = make_expected(tmp_path, {"rmsd.csv": "a,b\n"}, "import rewardkit as rk\nrk.file_exists('a')\n")
     assert dossier.expected_outputs(task) == (["expected_outputs/rmsd.csv"], False)
     scan = scan_with(Registration("criterion", "c", 1.0))
@@ -286,14 +286,14 @@ def test_a_consulted_reference_is_not_flagged_as_unused(tmp_path: Path) -> None:
     assert not any("UNUSED REFERENCE" in f for f in dossier.flags(scan, None, task))
 
 
-def test_the_real_tree_has_exactly_one_unused_reference() -> None:
-    """Pinned so fixing 24 - or introducing another - is visible."""
+def test_the_real_tree_has_no_unused_references() -> None:
+    """Pinned so introducing an unused stored answer is visible."""
     unused = {
         task.name
         for task in weights.task_dirs()
         if (lambda pair: pair[0] and not pair[1])(dossier.expected_outputs(task))
     }
-    assert unused == {"24_ligand_parameterization_smirnoff_openfe"}
+    assert unused == set()
 
 
 def test_a_reference_directory_named_reference_is_found_too(tmp_path: Path) -> None:
