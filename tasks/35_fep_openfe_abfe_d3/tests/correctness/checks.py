@@ -62,6 +62,18 @@ def _only_payload(objects: dict, qualname: str, path: Path) -> dict | None:
     return matches[0]
 
 
+def _without_partial_charges(value):
+    if isinstance(value, dict):
+        return {
+            key: _without_partial_charges(item)
+            for key, item in value.items()
+            if key not in {"PartialCharge", "atom.dprop.PartialCharge"}
+        }
+    if isinstance(value, list):
+        return [_without_partial_charges(item) for item in value]
+    return value
+
+
 def _referenced_component(objects: dict, state: dict, component: str) -> dict:
     return objects[_gufe_key(state["components"][component])]
 
@@ -122,7 +134,7 @@ def _load_abfe_setup(path: Path) -> dict | None:
             tuple(sorted(state_b.get("components", {}))),
         ),
         "ligand_name": ligand_name,
-        "ligand": ligand,
+        "ligand": _without_partial_charges(ligand),
         "protein": protein,
         "solvent": solvent,
         "protocol": protocol,

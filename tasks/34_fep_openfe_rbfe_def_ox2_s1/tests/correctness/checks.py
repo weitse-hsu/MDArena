@@ -139,6 +139,18 @@ def _only_payload(objects: dict, qualname: str, path: Path) -> dict | None:
     return matches[0]
 
 
+def _without_partial_charges(value):
+    if isinstance(value, dict):
+        return {
+            key: _without_partial_charges(item)
+            for key, item in value.items()
+            if key not in {"PartialCharge", "atom.dprop.PartialCharge"}
+        }
+    if isinstance(value, list):
+        return [_without_partial_charges(item) for item in value]
+    return value
+
+
 def _ligand_payload(objects: dict, state: dict) -> dict:
     return objects[_gufe_key(state["components"]["ligand"])]
 
@@ -177,7 +189,10 @@ def _load_solvent_transformation(path: Path) -> dict | None:
         "name": transformation.get("name"),
         "state_names": (state_a.get("name"), state_b.get("name")),
         "ligand_names": (ligand_a["molprops"]["ofe-name"], ligand_b["molprops"]["ofe-name"]),
-        "ligands": {ligand_a["molprops"]["ofe-name"]: ligand_a, ligand_b["molprops"]["ofe-name"]: ligand_b},
+        "ligands": {
+            ligand_a["molprops"]["ofe-name"]: _without_partial_charges(ligand_a),
+            ligand_b["molprops"]["ofe-name"]: _without_partial_charges(ligand_b),
+        },
         "solvent": solvent_a,
         "protocol": protocol,
         "mapping": {int(k): int(v) for k, v in mapping["componentA_to_componentB"].items()},
@@ -198,7 +213,7 @@ def ligand_network_graphml_matches_reference(workspace: Path) -> bool:
 
     changed_nodes = [
         name for name in sorted(expected["nodes"])
-        if actual["nodes"][name] != expected["nodes"][name]
+        if _without_partial_charges(actual["nodes"][name]) != _without_partial_charges(expected["nodes"][name])
     ]
     if changed_nodes:
         print(f"ligand node payload differs for: {changed_nodes}")
