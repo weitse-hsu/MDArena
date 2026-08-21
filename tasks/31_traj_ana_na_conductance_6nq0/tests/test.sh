@@ -2,7 +2,7 @@
 set -euo pipefail
 
 uvx --python 3.12 --from 'harbor-rewardkit==0.1.*' --with 'pandas==2.3.3' rewardkit /tests
-python - <<'REWARD_GATE'
+python3 - <<'REWARD_GATE'
 import json
 import sys
 from pathlib import Path
