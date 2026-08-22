@@ -423,3 +423,97 @@ def test_every_task_that_pins_packages_also_pins_the_interpreter() -> None:
             continue
         if sweep_verifiers.verifier_extras(task):
             assert sweep_verifiers.verifier_python(task), f"{task.name} pins packages but not python"
+
+
+# --------------------------------------------------------------------------
+# sweep_task: which failure becomes which status
+# --------------------------------------------------------------------------
+#
+# Docker is stubbed out here, deliberately - what is being tested is the mapping
+# from "what went wrong" to the status the report groups on, and every one of
+# these five has a different meaning to a reader. Collapsing `no-reward` into a
+# score of 0.0, or `solution-failed` into `ok`, is exactly the kind of bug that
+# makes a sweep look clean when it is not.
+
+
+@pytest.fixture
+def stub_docker(monkeypatch: pytest.MonkeyPatch):
+    """No image builds, no containers, no `docker rmi`."""
+    monkeypatch.setattr(sweep_verifiers, "build_image", lambda *a: (True, ""))
+    monkeypatch.setattr(sweep_verifiers, "mode_timeout", lambda *a: 1.0)
+    monkeypatch.setattr(sweep_verifiers.subprocess, "run", lambda *a, **k: None)
+
+
+def _task(tmp_path: Path, *, solution: bool) -> Path:
+    task = tmp_path / "tasks" / "01_example"
+    task.mkdir(parents=True)
+    (task / "task.toml").write_text("[task]\nname = 'x'\n")
+    if solution:
+        (task / "solution").mkdir()
+        (task / "solution" / "solve.sh").write_text("#!/usr/bin/env bash\n")
+    return task
+
+
+def test_a_task_with_no_solution_is_inventory_not_failure(tmp_path: Path) -> None:
+    """Conflating it with a low score would overstate the damage and hide coverage."""
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=False), tmp_path, False, "oracle")
+    assert result.status == "no-solution"
+    assert result.score is None
+
+
+def test_the_same_task_is_swept_normally_in_nop_mode(tmp_path: Path, stub_docker, monkeypatch) -> None:
+    """nop grades an empty workspace, so a missing solution is irrelevant to it."""
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", lambda *a: (0, 0, ""))
+    monkeypatch.setattr(sweep_verifiers, "read_scores", lambda _d: (0.0, {}, {}))
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=False), tmp_path, False, "nop")
+    assert result.status == "ok"
+    assert result.score == 0.0
+
+
+def test_a_build_failure_never_reaches_the_container(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(sweep_verifiers, "build_image", lambda *a: (False, "step 3/7 failed"))
+    monkeypatch.setattr(
+        sweep_verifiers, "run_in_container", lambda *a: pytest.fail("should not have run")
+    )
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=True), tmp_path, False, "oracle")
+    assert result.status == "build-failed"
+    assert "step 3/7 failed" in result.detail
+
+
+def test_a_timeout_is_reported_as_a_timeout(tmp_path: Path, stub_docker, monkeypatch) -> None:
+    def boom(*_a):
+        raise sweep_verifiers.subprocess.TimeoutExpired(cmd="docker", timeout=1.0)
+
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", boom)
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=True), tmp_path, False, "oracle")
+    assert result.status == "timeout"
+    assert result.score is None
+
+
+def test_no_reward_json_is_its_own_status_not_a_zero(tmp_path: Path, stub_docker, monkeypatch) -> None:
+    """A criterion that raised writes no reward.json; Harbor then records *no*
+    score, which in a results table is indistinguishable from a task nobody ran.
+    Reporting it as 0.0 would hide the difference this sweep exists to surface.
+    """
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", lambda *a: (1, 0, "Traceback\nboom"))
+    monkeypatch.setattr(sweep_verifiers, "read_scores", lambda _d: (None, {}, {}))
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=True), tmp_path, False, "oracle")
+    assert result.status == "no-reward"
+    assert result.score is None
+    assert "boom" in result.detail
+
+
+def test_a_half_dead_solution_keeps_its_score_but_is_not_ok(tmp_path: Path, stub_docker, monkeypatch) -> None:
+    """The score says which criteria it reached; the status stops it counting as clean."""
+    task = _task(tmp_path, solution=True)
+    out_dir = tmp_path / task.name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "solution.log").write_text("gmx grompp: Fatal error\n")
+
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", lambda *a: (0, 1, ""))
+    monkeypatch.setattr(sweep_verifiers, "read_scores", lambda _d: (0.5, {"a": 1.0}, {"a": 1.0}))
+    result = sweep_verifiers.sweep_task(task, tmp_path, False, "oracle")
+    assert result.status == "solution-failed"
+    assert result.score == 0.5
+    assert "Fatal error" in result.detail
+    assert sweep_verifiers.report([result], "oracle") == 1, "never counted as clean"

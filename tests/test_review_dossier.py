@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 import review_dossier as dossier
 import scan_correctness_weights as weights
 from review_dossier import CriterionRuns, TaskRuns
@@ -310,3 +312,93 @@ def test_task_31_reference_directory_is_detected_in_the_real_tree() -> None:
     task = next(p for p in weights.task_dirs() if p.name.startswith("31_"))
     files, referenced = dossier.expected_outputs(task)
     assert referenced and len(files) == 2
+
+
+# --------------------------------------------------------------------------
+# the run-evidence table, and writing the document
+# --------------------------------------------------------------------------
+#
+# The per-criterion pass counts are the part of this document that reading the
+# code cannot give you: a criterion that passed in every recorded run and failed
+# in none has never discriminated between a right and a wrong answer, whatever
+# its body says. If that table renders wrong, the audit silently loses the only
+# evidence it has.
+
+
+def test_the_run_table_reports_each_criterion_as_passed_over_total() -> None:
+    body = dossier.render(
+        Path("tasks/01_x"),
+        scan_with(Registration("criterion", "real_check", 1.0)),
+        runs_with({"opus": [1.0, 0.5]}, {"real_check": (2, 11), "never_fails": (11, 11)}),
+    )
+    assert "| `real_check` | 2/11 |" in body
+    assert "| `never_fails` | 11/11 |" in body
+    assert "| opus | 1, 0.5 |" in body
+
+
+def test_a_task_with_no_recorded_runs_renders_no_evidence_table() -> None:
+    """An empty table would read as "ran and never failed", which is the
+    opposite of "never ran"."""
+    body = dossier.render(Path("tasks/01_x"), scan_with(Registration("criterion", "c", 1.0)), None)
+    assert "Recorded runs" not in body
+
+
+def test_every_task_section_ends_with_a_verdict_line() -> None:
+    """The document is a worksheet; without the prompt nobody records one."""
+    body = dossier.render(Path("tasks/01_x"), scan_with(Registration("criterion", "c", 1.0)), None)
+    assert "**Verdict:**" in body
+
+
+@pytest.mark.parametrize(
+    "eval_dir, expected",
+    [
+        (Path("MDArena_eval/v1"), "v1"),
+        (Path("/somewhere/else/v2"), "v2"),
+    ],
+)
+def test_the_eval_label_never_bakes_in_a_home_directory(eval_dir: Path, expected: str) -> None:
+    """This string is committed, so an absolute path would name one laptop."""
+    label = dossier._eval_label(eval_dir)
+    assert expected in label
+    assert not label.startswith("/"), label
+
+
+def test_main_writes_a_document_naming_its_evidence_source(tmp_path, monkeypatch, capsys) -> None:
+    task = tmp_path / "tasks" / "01_x"
+    (task / "tests" / "correctness").mkdir(parents=True)
+    (task / "task.toml").write_text("[task]\nauthors = ['WTH']\n")
+    (task / "instruction.md").write_text("# Do the thing\n")
+    (task / "tests" / "correctness" / "checks.py").write_text(
+        "import rewardkit as rk\nrk.file_exists('outputs/a', weight=0.0)\n"
+        "from rewardkit import criterion\n@criterion\ndef real(_w):\n    return True\n"
+    )
+    monkeypatch.setattr(weights, "task_dirs", lambda: [task])
+
+    eval_dir = tmp_path / "MDArena_eval" / "v1"
+    write_trial(eval_dir, "01_x", "opus", 1.0, [{"name": "real", "value": 1.0}])
+    out = tmp_path / "review.md"
+
+    assert dossier.main(["--eval-dir", str(eval_dir), "--output", str(out)]) == 0
+    text = out.read_text()
+    assert "# Verifier review" in text
+    assert "01_x" in text
+    assert "v1" in text, "the header must say which evaluation the run columns describe"
+    assert "1 tasks" in capsys.readouterr().out
+
+
+def test_main_limits_the_document_to_the_tasks_asked_for(tmp_path, monkeypatch) -> None:
+    tasks = []
+    for name in ("01_x", "02_y"):
+        task = tmp_path / "tasks" / name
+        (task / "tests" / "correctness").mkdir(parents=True)
+        (task / "task.toml").write_text("[task]\nauthors = ['WTH']\n")
+        (task / "tests" / "correctness" / "checks.py").write_text(
+            "import rewardkit as rk\nrk.file_exists('outputs/a')\n"
+        )
+        tasks.append(task)
+    monkeypatch.setattr(weights, "task_dirs", lambda: tasks)
+
+    out = tmp_path / "review.md"
+    assert dossier.main(["--task", "02", "--output", str(out), "--eval-dir", str(tmp_path / "none")]) == 0
+    text = out.read_text()
+    assert "02_y" in text and "01_x" not in text
