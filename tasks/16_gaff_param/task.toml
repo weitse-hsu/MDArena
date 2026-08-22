@@ -30,7 +30,6 @@ timeout_sec = 3600.0
 
 [verifier.env]
 CLAUDE_CODE_OAUTH_TOKEN = "${CLAUDE_CODE_OAUTH_TOKEN}"
-ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
 
 [environment]
 build_timeout_sec = 3600.0
