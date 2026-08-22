@@ -5,8 +5,9 @@ are expected and a reference to "item 15" means the same thing next month. What 
 closed item established is recorded in `docs/DATASET_VERSIONS.md`, in the commit
 that closed it.
 
-**Blocking the v0.2 release**, because they change task content and so must land
-before the digest manifest is cut: item 17.
+**Blocking the v0.2 release, but only at the very end.** Item 18 must be the last
+thing done before the release is published, and it must come *after* the evaluation
+sweep rather than before it.
 
 **Blocked on something other than effort.** Item 4 needs a live-agent run over all
 50 tasks, which is the v0.2 evaluation itself. Item 11 needs runtime data from a
@@ -14,67 +15,11 @@ sweep that does not hit the timeout ceiling, since a timed-out trial's duration 
 censored. Items 5 and 6 need input from whoever authored the affected tasks rather
 than a code change.
 
-**Neither blocking nor urgent.** Item 1 is a tidiness refactor. Item 10 is
-dataset-growth planning for v0.3 and beyond, not a defect.
+**Neither blocking nor urgent.** Item 10 is dataset-growth planning for v0.3 and
+beyond, not a defect.
 
 Everything here is captured with enough context that it does not need
 re-investigating from scratch.
-
-## 1. Collapse per-task boilerplate Dockerfiles via `[environment].docker_image`
-
-**Status:** investigated 2026-07-10, not implemented. Low priority - the actual
-runtime cost of the current approach is small (measured `environment_setup` for
-`tasks/02_conc_diff_sys_traj` was 2.7s in a real Harbor run, once `mdarena:latest`
-is cached). This is about reducing file duplication, not speed.
-
-**Background:** 30 of the 31 current tasks have a byte-for-byte identical
-4-line `environment/Dockerfile`:
-
-```dockerfile
-FROM mdarena:latest
-WORKDIR /app
-COPY inputs/ /app/inputs/
-RUN mkdir -p /app/outputs && chmod -R 777 /app
-```
-
-(The one exception is `24_ligand_parameterization_smirnoff_openfe`, which layers
-an extra micromamba env for OpenFF/SMIRNOFF on top.)
-
-**What I found:** Harbor's own docs confirm a `[environment].docker_image` field
-in `task.toml` that points directly at a pre-built image tag, skipping any
-Dockerfile/`docker-compose.yaml` build step for that task entirely. Critically,
-Harbor docs state: "If you omit both `environment/Dockerfile` and
-`environment/docker-compose.yaml`, any other files in `environment/` are
-uploaded into the container workdir when the environment starts." That means
-`environment/inputs/` staging - the one thing the boilerplate Dockerfile
-actually does beyond `FROM` - has a Dockerfile-free equivalent already built
-into Harbor.
-
-So in principle, the ~30 boilerplate tasks could drop their `environment/Dockerfile`
-entirely and instead set, in `task.toml`:
-
-```toml
-[environment]
-docker_image = "mdarena:latest"
-```
-
-**What's NOT verified yet, and needs a real experiment before rolling this out:**
-- Whether Harbor's auto-upload places `environment/inputs/foo.pdb` at exactly
-  `/app/inputs/foo.pdb` (matching what every `instruction.md`/`checks.py`
-  currently assumes) or somewhere else relative to the container's workdir.
-- Whether `/app/outputs` ends up writable without the boilerplate's explicit
-  `mkdir -p /app/outputs && chmod -R 777 /app` step. `mdarena:latest`'s own
-  final build step already does `RUN mkdir -p /app && chmod 777 /app`, so `/app`
-  itself is already world-writable - `outputs/` may just get created lazily by
-  whatever writes the first file there (the agent, or Reward Kit), but this is
-  an inference, not something I've confirmed with a real run.
-- Whether `docker_image` mode changes anything about how the *verifier* phase
-  stages `tests/` into the container (separate from `environment/inputs/`).
-
-**Suggested next step:** pick one simple, low-stakes task (e.g.
-`tasks/03_id_bp_resid`), convert it to `docker_image = "mdarena:latest"` with no
-`environment/Dockerfile`, and run `harbor run -p tasks/03_id_bp_resid -a oracle`
-to confirm inputs/outputs land where expected before converting the rest.
 
 ## 4. Confirm the tasks that produced no score now score
 
@@ -248,18 +193,39 @@ its 900 s limit by re-issuing the same malformed `grep` 22 times - a degenerate
 agent loop on a task others finish in 90 s. A longer limit buys a longer loop,
 so the target is fitting the limit to the task, not eliminating timeouts.
 
+## 18. Cut the v0.2 digest manifest, after the evaluation sweep
 
-## 17. Ship an example `harbor run` config
+**Status:** deferred deliberately 2026-08-22, not an oversight. `scripts/task_digests/`
+holds only `v0.1.toml`, so `verify_submission.py --tag v0.2` cannot work until this
+is done.
 
-**Status:** identified 2026-08-08, not done.
+**Why it is deferred rather than done.** The manifest records a content hash of every
+task at release, and its only consumer is `verify_submission.py`, which checks whether
+someone *else's* submitted run used the published task or a modified one. Nothing in
+the evaluation path reads it, so it does not block the sweep. Cutting it first would
+risk a wasted cut: if the sweep exposes a task defect - one no agent can complete, or
+a verifier that misbehaves under a real agent rather than under its own reference
+solution - the fix changes task content and the manifest has to be regenerated anyway.
 
-`SUBMITTING.md:65` tells people to run `harbor run --config your-config.yaml`, and
-the repo ships no such file. Everyone writes their own, which is how the seven
-configs in `MDArena_eval` ended up disagreeing on replicate count, on whether the
-verifier gets credentials, and on how many tasks are commented out.
+**The one condition, and it is the whole point of the item.** The manifest must
+describe what actually ran. Nothing may touch `tasks/` between the last rerun and the
+cut. Check before cutting:
 
-Suggested: `run-config.example.yaml` at the repo root, beside
-`no-github-access.yaml`, referenced from `SUBMITTING.md` and the README. Check
-first whether Harbor accepts relative task paths - every existing config hardcodes
-absolute ones that only work on their author's machine.
+```bash
+git log --oneline <first-rerun-commit>..HEAD -- tasks/     # must be empty
+```
 
+If it is not empty, either the manifest is a lie or the affected tasks have to be
+rerun. There is no third option, and the failure is silent - `verify_submission.py`
+only ever compares strings, so a manifest cut from the wrong tree fails every future
+submission with `task-digest` and no indication that the manifest is at fault.
+
+**To close this item:**
+
+```bash
+uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
+    python scripts/generate_task_digests.py --version v0.2
+```
+
+Then record the release in `docs/DATASET_VERSIONS.md` and note in `SUBMITTING.md` that
+`--tag v0.2` is the current release.
