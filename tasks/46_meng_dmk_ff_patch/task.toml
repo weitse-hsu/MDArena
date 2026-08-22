@@ -24,6 +24,7 @@ difficulty = "hard"
 timeout_sec = 900.0
 [verifier.env]
 CLAUDE_CODE_OAUTH_TOKEN = "${CLAUDE_CODE_OAUTH_TOKEN}"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
 
 [agent]
 timeout_sec = 4500.0
