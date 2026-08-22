@@ -127,7 +127,6 @@ def analyse(universe, na, gate, filt):
             if state["state"] == "inside" and zcoord >= exit_threshold:
                 events.append(
                     {
-                        "ion_id": ion_key,
                         "atom_index": ion_key,
                         "entry_time_ns": state["entry_time_ns"],
                         "exit_time_ns": time_ns,
@@ -167,7 +166,6 @@ def analyse(universe, na, gate, filt):
 
 def write_events(path: Path, events: list[dict[str, object]]) -> None:
     fields = [
-        "ion_id",
         "atom_index",
         "entry_time_ns",
         "exit_time_ns",

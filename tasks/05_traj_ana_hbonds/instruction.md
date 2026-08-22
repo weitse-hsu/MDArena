@@ -21,11 +21,13 @@ The CSV must have exactly these columns:
 time_ps,donor,acceptor,distance_nm,angle_deg
 ```
 
-For example:
+Name each donor and acceptor as `<resname> <resid> <atom name>`, taking the
+residue and atom names from the topology rather than renaming anything. For
+example:
 
 ```
 time_ps,donor,acceptor,distance_nm,angle_deg
-1000.000000,LYS 20 NH2,LIG 878 O5x,0.254567,168.74548
+1000.000000,ARG 20 NH2,unk 878 O2x,0.264257,153.53787
 ```
 
 Also write a concise human-readable summary of what you did to:

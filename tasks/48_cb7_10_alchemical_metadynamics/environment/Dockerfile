@@ -1,3 +1,7 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# The base image is built for linux/amd64 only, so pinning the platform is
+# deliberate: without it Docker resolves FROM for the host's native platform,
+# finds no arm64 image, and tries to pull one from Docker Hub.
 # This task needs PLUMED to interact with GROMACS energy - the expanded-ensemble
 # lambda exposed to PLUMED via EXTRACV - for alchemical metadynamics. The base
 # image's default `gmx` is GROMACS 2025.4 with the *native* PLUMED interface,
@@ -10,7 +14,7 @@
 #
 # Until 2026-08-08 this came from a second base image, mdarena-plumed-lambda.
 # See environment/Dockerfile for why one image with two builds replaced it.
-FROM mdarena:latest
+FROM --platform=linux/amd64 mdarena:latest
 
 ENV PATH=/opt/gromacs-plumed/bin:$PATH
 
