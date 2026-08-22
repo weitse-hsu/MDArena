@@ -255,3 +255,92 @@ def test_no_task_awards_its_whole_score_for_file_creation() -> None:
     by_task = {s.task: s for s in (scan.scan_task(t) for t in scan.task_dirs())}
     total_participation = {name for name, s in by_task.items() if s.fraction >= 1.0}
     assert total_participation == set()
+
+
+# --------------------------------------------------------------------------
+# the report, and the JSON behind it
+# --------------------------------------------------------------------------
+#
+# The three summary lines are what anyone acts on, and every one of them is an
+# inequality that is easy to get subtly wrong - `>` against `>=`, or counting
+# errored tasks in the denominator. A miscount here does not crash; it quietly
+# says the dataset is healthier than it is.
+
+
+def scan_of(task: str, *, participation: float = 0.0, weak: float = 0.0,
+            substantive: float = 0.0, error: str | None = None) -> scan.TaskScan:
+    result = scan.TaskScan(task, error=error)
+    if participation:
+        result.registrations.append(Registration("file_exists", "outputs/a", participation))
+    if weak:
+        result.registrations.append(Registration("file_contains_regex", "final_answer.txt", weak, r"\S"))
+    if substantive:
+        result.registrations.append(Registration("criterion", "real_check", substantive))
+    return result
+
+
+def test_the_summary_counts_each_threshold_exactly(capsys) -> None:
+    scans = [
+        scan_of("01_all_presence", participation=2.0),          # 1.00
+        scan_of("02_half", participation=1.0, substantive=1.0),  # 0.50, on the boundary
+        scan_of("03_some", weak=1.0, substantive=3.0),           # 0.25
+        scan_of("04_none", substantive=2.0),                     # 0.00
+    ]
+    scan.report(scans, verbose=False)
+    out = capsys.readouterr().out
+    assert "  1 of 4 tasks measure nothing but file creation" in out
+    assert "  2 of 4 award half or more for presence" in out, "0.50 counts as half or more"
+    assert "  3 of 4 award any" in out, "0.00 does not count as any"
+
+
+def test_a_task_that_could_not_be_scanned_is_named_and_left_out_of_the_denominator(capsys) -> None:
+    """Counting it as healthy would hide the one task nobody can audit."""
+    scan.report([scan_of("01_ok", substantive=1.0), scan_of("02_broken", error="boom")], verbose=False)
+    out = capsys.readouterr().out
+    assert "of 1 tasks measure nothing" in out
+    assert "1 could not be scanned: 02_broken" in out
+    assert "[boom]" in out
+
+
+def test_the_worst_task_is_listed_first(capsys) -> None:
+    """The table exists to be read from the top; ordering is the whole product."""
+    scan.report(
+        [scan_of("01_clean", substantive=1.0), scan_of("02_bad", participation=1.0)],
+        verbose=False,
+    )
+    body = capsys.readouterr().out.splitlines()
+    rows = [line for line in body if "_clean" in line or "_bad" in line]
+    assert rows[0].strip().endswith("02_bad")
+
+
+def test_verbose_lists_the_criteria_that_are_not_substantive(capsys) -> None:
+    scan.report([scan_of("01_x", participation=1.0, substantive=1.0)], verbose=True)
+    out = capsys.readouterr().out
+    assert "file_exists:outputs/a" in out
+    assert "real_check" not in out, "substantive criteria are the ones not in question"
+
+
+def test_main_exits_nonzero_when_a_task_cannot_be_scanned(tmp_path, monkeypatch) -> None:
+    """An unscannable task is invisible to the audit, so it must not exit 0."""
+    monkeypatch.setattr(scan, "task_dirs", lambda: [tmp_path / "01_broken"])
+    monkeypatch.setattr(scan, "scan_task", lambda _t: scan_of("01_broken", error="boom"))
+    assert scan.main([]) == 1
+
+
+def test_main_writes_every_registration_to_json(tmp_path, monkeypatch) -> None:
+    """The JSON is what other tooling reads; a dropped field is silent there."""
+    import json as _json
+
+    monkeypatch.setattr(scan, "task_dirs", lambda: [tmp_path / "01_x"])
+    monkeypatch.setattr(
+        scan, "scan_task", lambda _t: scan_of("01_x", participation=1.0, substantive=3.0)
+    )
+    out = tmp_path / "weights.json"
+    assert scan.main(["--json", str(out)]) == 0
+
+    (record,) = _json.loads(out.read_text())
+    assert record["task"] == "01_x"
+    assert record["fraction"] == 0.25
+    assert record["participation"] == 1.0
+    assert record["substantive"] == 3.0
+    assert {c["class"] for c in record["criteria"]} == {"participation", "substantive"}

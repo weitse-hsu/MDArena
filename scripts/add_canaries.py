@@ -161,6 +161,14 @@ def add_block(path: Path, task_id: str) -> None:
     path.write_text("".join(lines[:at]) + block + "".join(lines[at:]), encoding="utf-8")
 
 
+def _label(path: Path) -> str:
+    """Repo-relative where possible; `relative_to` raises when it is not."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -188,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     print(f"{len(missing)} of {scanned} files are missing a canary GUID:")
     for path in missing[:20]:
-        print(f"  {path.relative_to(ROOT)}")
+        print(f"  {_label(path)}")
     if len(missing) > 20:
         print(f"  ...and {len(missing) - 20} more")
     print("\nRun `python scripts/add_canaries.py --fix` to insert them.")
