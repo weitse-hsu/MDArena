@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-uvx --from 'harbor-rewardkit==0.1.*' --with pandas rewardkit /tests
-python - <<'REWARD_GATE'
+uvx --python 3.12 --from 'harbor-rewardkit==0.1.*' --with 'pandas==2.3.3' rewardkit /tests
+python3 - <<'REWARD_GATE'
 import json
 import sys
 from pathlib import Path

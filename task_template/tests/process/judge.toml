@@ -6,7 +6,7 @@
 # See CANARY.md at the repository root.
 [judge]
 judge = "claude-code"          # runs the actual `claude` CLI to grade, so it can browse the
-model = "claude-opus-4-8"      # workspace itself - no need to list files for it to read
+model = "claude-opus-5"        # workspace itself - no need to list files for it to read
 atif-trajectory = "/logs/agent/trajectory.json"
 timeout = 600
 

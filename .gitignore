@@ -95,11 +95,6 @@ tasks/*/tmp*
 tasks/*/*pca_plumed_trial*
 tasks/*tmp*
 /jobs/
-# Oversized local fixture; GitHub LFS rejects this object (>2 GiB).
-tasks/22_traj_ana_pept2_pca_cv_suitability/environment/inputs/trajectory.xtc
-tasks/31_traj_ana_na_conductance_6nq0/environment/inputs/trajectory.xtc
-tasks/28_traj_ana_pept2_pca_plumed_setup/environment/inputs/trajectory.xtc
-tasks/38_pept2_qm_cluster_orca/environment/inputs/orca_6_1_1_linux_x86-64_shared_openmpi418_nodmrg.tar.xz
 # Authoring-loop artifacts (see .loops/) - generated locally, never committed.
 # Backed up outside the repo in MDArena_authoring_artifacts/.
 tasks/*/gathering.md
@@ -113,10 +108,6 @@ tasks/*/latest_tmp_container_path.txt
 tasks/*/tmp_container*/
 
 # Oversized inputs excluded from v0.1; see scripts/external_inputs.toml
-tasks/20_fep_abfe_dhdl_analysis/environment/inputs/
-tasks/19_traj_ana_open/environment/inputs/
-tasks/19_traj_ana_open/tests/correctness/expected_outputs/
-tasks/39_fep_gmx_d3_abfe/environment/inputs/
 
 # Task-authoring pipeline - maintainer tooling, deliberately untracked.
 # Lives on maintainers' machines only; see MDArena-dev for v0.2 authoring.
@@ -125,3 +116,7 @@ task_tracker.py
 
 # Recreated by any stray `uv run` in this directory; the project pins nothing here.
 uv.lock
+
+# MDAnalysis trajectory offset caches, written next to the trajectory on first read
+.*_offsets.npz
+.*_offsets.lock

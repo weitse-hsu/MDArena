@@ -64,7 +64,7 @@ from _runtime import format_time, timed
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_DIR = ROOT / "tasks"
 
-DEFAULT_MODEL = "claude-opus-4-8"
+DEFAULT_MODEL = "claude-opus-5"
 DEFAULT_TIMEOUT_SEC = 300
 
 # Credentials the `claude` CLI prefers over a subscription. Withheld from the

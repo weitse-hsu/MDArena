@@ -42,7 +42,12 @@ from _runtime import timed
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS_DIR = ROOT / "tasks"
-WITH_FLAG_RE = re.compile(r"--with[= ][\"']?([A-Za-z0-9_.\-]+)")
+# Captures the whole requirement, version specifier included. Dropping the pin
+# here would have this check install a resolution no verifier actually runs,
+# which is the opposite of what it exists for: `tests/test.sh` pins every
+# scientific dependency so grading cannot drift, and this must reproduce that
+# environment exactly.
+WITH_FLAG_RE = re.compile(r"--with[= ][\"']?([A-Za-z0-9_.\-]+(?:[=<>!~]=?[0-9A-Za-z.*+\-]+)?)")
 
 
 def _with_flags(task_dir: Path) -> list[str]:

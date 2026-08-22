@@ -121,7 +121,7 @@ def test_command_line_names_the_model_and_elides_the_prompt() -> None:
 
 
 def test_command_line_works_without_a_prompt() -> None:
-    assert "--model claude-opus-4-8" in review_trials.command_line("claude-opus-4-8")
+    assert "--model claude-opus-5" in review_trials.command_line("claude-opus-5")
 
 
 def test_invocation_line_reproduces_the_users_command() -> None:
