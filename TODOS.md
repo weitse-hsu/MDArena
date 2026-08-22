@@ -227,5 +227,12 @@ uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
     python scripts/generate_task_digests.py --version v0.2
 ```
 
-Then record the release in `docs/DATASET_VERSIONS.md` and note in `SUBMITTING.md` that
-`--tag v0.2` is the current release.
+Then add the row to `SUBMITTING.md`'s Releases table, which is the one place that
+names releases individually and so cannot be written ahead of time:
+
+| Tag | Manifest | Notes |
+|-----|----------|-------|
+| `v0.2` | `scripts/task_digests/v0.2.toml` | |
+
+The command examples elsewhere say `--tag <release>` rather than a version, so
+they need no change at release.
