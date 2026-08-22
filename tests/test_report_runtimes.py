@@ -79,8 +79,26 @@ def test_configured_limits_matches_every_real_task() -> None:
     repo = Path(report_runtimes.__file__).resolve().parents[1]
     limits = report_runtimes.configured_limits(repo)
     assert len(limits) == 50
-    # The 3600 s floor from the timeouts work; no task may sit below it.
-    assert min(limits.values()) >= 3600.0
+    # The uniform 3600 s floor was replaced on 2026-08-22 by per-task limits,
+    # derived from v0.1 runtimes as
+    #
+    #     new = max(600, min(3 * longest_completed_run, current))
+    #
+    # rounded to five minutes. The `min` is what keeps this a reduction: four
+    # tasks (23, 27, 32, 35) recorded their longest run close to the ceiling
+    # they already had, so 3x would have *raised* the limit - which measures
+    # the old ceiling rather than the task.
+    #
+    # Tasks that ever timed out are excluded outright, whatever the arithmetic
+    # says: a timed-out duration is truncated at the limit, so the observed
+    # maximum understates what the task needed and cutting from it would only
+    # make it time out again. That is the point TODOS item 11 makes, and it
+    # leaves 16 of the 50 on their original limits until a sweep produces
+    # uncensored data.
+    assert min(limits.values()) >= 600.0
+    # And nothing may exceed the largest limit any task has ever carried; a
+    # value above this is a typo rather than a decision.
+    assert max(limits.values()) <= 9000.0
 
 
 # --------------------------------------------------------------------------
