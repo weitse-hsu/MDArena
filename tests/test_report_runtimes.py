@@ -89,12 +89,11 @@ def test_configured_limits_matches_every_real_task() -> None:
     # they already had, so 3x would have *raised* the limit - which measures
     # the old ceiling rather than the task.
     #
-    # Tasks that ever timed out are excluded outright, whatever the arithmetic
-    # says: a timed-out duration is truncated at the limit, so the observed
-    # maximum understates what the task needed and cutting from it would only
-    # make it time out again. That is the point TODOS item 11 makes, and it
-    # leaves 16 of the 50 on their original limits until a sweep produces
-    # uncensored data.
+    # Tasks that timed out in v0.1 are deliberately *not* excluded. Every
+    # timeout examined closely is a hang - 0% CPU, no child process - and a
+    # hang consumes whatever limit it is given, so a larger one buys nothing.
+    # Retries cover that case instead. Only the four tasks with no completed
+    # v0.1 run keep their original limit, having nothing to derive from.
     assert min(limits.values()) >= 600.0
     # And nothing may exceed the largest limit any task has ever carried; a
     # value above this is a typo rather than a decision.
