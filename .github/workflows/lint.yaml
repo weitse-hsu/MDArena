@@ -22,3 +22,27 @@ jobs:
 
       - name: Run ruff
         run: ruff check .
+
+  tests:
+
+    # `scripts/` has no CI gate without this. Two of the tests here are
+    # invariants rather than unit tests - `test_no_task_awards_any_score_for
+    # _file_creation` fails if any verifier starts scoring a file for existing,
+    # and `test_every_real_task_scans_without_error` fails if a checks.py stops
+    # importing - so they are worth little if they only run when someone
+    # remembers to. `validate_tasks.py` covers task structure; this covers the
+    # tooling that audits it.
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -q
