@@ -25,6 +25,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+def _pd_version() -> tuple[int, ...]:
+    """(major, minor) of the installed pandas, tolerating suffixes like "2.2.0rc0"."""
+    parts: list[int] = []
+    for chunk in pd.__version__.split(".")[:2]:
+        digits = "".join(c for c in chunk if c.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
+
+
+_PD_GE_22 = _pd_version() >= (2, 2)
+
 PASS_THRESHOLD = 0.999  # correctness/process >= this counts as a full pass
 
 
@@ -95,6 +106,20 @@ def overall_summary(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _groupby_apply(grouped, func):
+    """`grouped.apply(func)` without the grouping column, across pandas versions.
+
+    pandas 2.2 deprecated passing the grouping columns into the applied
+    function and added `include_groups=False` to opt out; pandas < 2.2 rejects
+    that keyword outright. Dispatch on the version rather than catching
+    TypeError, so a genuine TypeError raised inside `func` is not swallowed and
+    silently retried.
+    """
+    if _PD_GE_22:
+        return grouped.apply(func, include_groups=False)
+    return grouped.apply(func)
+
+
 def task_level_summary(df: pd.DataFrame, task_meta: pd.DataFrame | None = None) -> pd.DataFrame:
     """One row per task: mean/std correctness & process (adjusted + conditional),
     trial counts, error breakdown, cost, wall time.
@@ -123,7 +148,7 @@ def task_level_summary(df: pd.DataFrame, task_meta: pd.DataFrame | None = None) 
             }
         )
 
-    task_summary = df.groupby("task_id").apply(_agg, include_groups=False)
+    task_summary = _groupby_apply(df.groupby("task_id"), _agg)
     task_summary.index.name = "task_id"
     task_summary = task_summary.reset_index()
 

@@ -17,6 +17,7 @@ supports multiple --jobs-root (pooling e.g. `jobs` + `jobs_1`), a configurable
 from __future__ import annotations
 
 import argparse
+import shlex
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,6 +34,18 @@ from .report import build_report
 from .report_html import build_html_report
 
 
+# Python 3.9+ is required: the loader uses `str.removeprefix`, added in 3.9.
+# Checked here rather than left to fail deep in a parse, because the traceback
+# it produces otherwise (`'str' object has no attribute 'removeprefix'`) does
+# not mention the interpreter version, and a conda `base` env on this project
+# is often older than the shell's default `python3`.
+if sys.version_info < (3, 9):
+    raise SystemExit(
+        f"mdarena analysis needs Python 3.9+, got {sys.version.split()[0]} "
+        f"({sys.executable}).\nTry: python3.11 -m analysis.cli ...  or activate an env with 3.9+."
+    )
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--jobs-root", action="append", required=True, dest="jobs_roots",
@@ -45,6 +58,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-trajectory", action="store_true", help="Skip parsing agent/trajectory.json (faster).")
     p.add_argument("--ks", default=None, help="Comma-separated k values for pass@k (default: 1..n_trials).")
     return p.parse_args(argv)
+
+
+def _invocation() -> tuple[str, str]:
+    """The command as typed and the directory it ran from.
+
+    Recorded in the report so a figure can be traced back to the exact
+    invocation that produced it -- `--jobs-root` is relative in practice, so
+    the command alone is not reproducible without the working directory.
+    """
+    # Run via `-m`, __main__.__spec__ is set and names the module; run as a
+    # plain script it is None. sys.argv[0] is the cli.py path either way, so it
+    # cannot tell the two apart on its own.
+    spec = getattr(sys.modules.get("__main__"), "__spec__", None)
+    prog = f"python3 -m {spec.name}" if spec is not None else f"python3 {sys.argv[0]}"
+    return " ".join([prog] + [shlex.quote(a) for a in sys.argv[1:]]), str(Path.cwd())
 
 
 def run(args: argparse.Namespace) -> Path:
@@ -102,7 +130,9 @@ def run(args: argparse.Namespace) -> Path:
     worst = agg.worst_criteria(criteria_df)
     correlations = agg.correlations(df)
     tool_totals = traj.aggregate_tool_usage(traj_df) if not traj_df.empty else pd.Series(dtype=float)
-    highlights = agg.narrative_highlights(df, task_summary, category_summary, difficulty_summary, reliability, correlations)
+    highlights = agg.narrative_highlights(
+        df, task_summary, category_summary, difficulty_summary, reliability, correlations
+    )
 
     print("[6/6] Rendering figures and report")
     figures: dict[str, Path] = {}
@@ -136,9 +166,12 @@ def run(args: argparse.Namespace) -> Path:
         if steps_fig:
             figures["steps_vs_score"] = steps_fig
 
+    command, working_dir = _invocation()
     report_md = build_report(
         agent_label=agent_label,
-        jobs_roots=[str(r) for r in jobs_roots],
+        jobs_roots=[str(Path(r).resolve()) for r in jobs_roots],
+        command=command,
+        working_dir=working_dir,
         n_trials_requested=args.trials,
         coverage=coverage,
         overall=overall,
@@ -160,7 +193,9 @@ def run(args: argparse.Namespace) -> Path:
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     report_html = build_html_report(
         agent_label=agent_label,
-        jobs_roots=[str(r) for r in jobs_roots],
+        jobs_roots=[str(Path(r).resolve()) for r in jobs_roots],
+        command=command,
+        working_dir=working_dir,
         n_trials_requested=args.trials,
         coverage=coverage,
         overall=overall,
@@ -193,7 +228,9 @@ def run(args: argparse.Namespace) -> Path:
     if not traj_df.empty:
         traj_df.drop(columns=["tool_name_counts"]).to_csv(tables_dir / "trajectory_summary.csv", index=False)
 
-    print(f"\nDone. Report: {output_dir / 'report.md'}  /  {output_dir / 'report.html'}")
+    print("\nReport:")
+    print(f"- Markdown: {(output_dir / 'report.md').resolve()}")
+    print(f"- HTML:     {(output_dir / 'report.html').resolve()}")
     return output_dir / "report.html"
 
 

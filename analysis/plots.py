@@ -167,7 +167,8 @@ def plot_task_level(task_summary: pd.DataFrame, output_dir: Path, filename: str 
     return _save(fig, output_dir, filename)
 
 
-def plot_consistency(task_summary: pd.DataFrame, n_trials: int, output_dir: Path, filename: str = "consistency.png") -> Path:
+def plot_consistency(task_summary: pd.DataFrame, n_trials: int, output_dir: Path,
+                     filename: str = "consistency.png") -> Path:
     """How many tasks had 0, some, or all trials pass -- using the status palette
     (critical=all fail, warning=mixed, good=all pass).
     """
@@ -219,7 +220,8 @@ def plot_reliability(reliability_df: pd.DataFrame, output_dir: Path, filename: s
     return _save(fig, output_dir, filename)
 
 
-def plot_correctness_vs_process(df: pd.DataFrame, output_dir: Path, filename: str = "correctness_vs_process.png") -> Path:
+def plot_correctness_vs_process(df: pd.DataFrame, output_dir: Path,
+                                filename: str = "correctness_vs_process.png") -> Path:
     completed = df[df["status"] == "completed"].dropna(subset=["correctness", "process"])
     if completed.empty:
         return None
@@ -263,7 +265,8 @@ def plot_cost_and_tokens(df: pd.DataFrame, output_dir: Path, filename: str = "co
     return _save(fig, output_dir, filename)
 
 
-def plot_criteria_breakdown(criteria_summary: pd.DataFrame, output_dir: Path, filename: str = "criteria_breakdown.png") -> Path:
+def plot_criteria_breakdown(criteria_summary: pd.DataFrame, output_dir: Path,
+                            filename: str = "criteria_breakdown.png") -> Path:
     if criteria_summary.empty:
         return None
     d = criteria_summary.sort_values("pass_rate")
@@ -296,7 +299,8 @@ def plot_tool_usage(tool_totals: pd.Series, output_dir: Path, filename: str = "t
     return _save(fig, output_dir, filename)
 
 
-def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Path, filename: str = "steps_vs_score.png") -> Path:
+def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Path,
+                        filename: str = "steps_vs_score.png") -> Path:
     if traj_df.empty:
         return None
     merged = df.merge(traj_df[["trial_name", "n_steps"]], on="trial_name", how="inner")
