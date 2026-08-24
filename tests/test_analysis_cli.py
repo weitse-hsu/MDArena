@@ -208,6 +208,15 @@ class TestManifestRun:
 
 
 class TestArgumentValidation:
+    def test_output_dir_defaults_to_the_current_directory(self, tree, tmp_path, monkeypatch):
+        jobs, tasks = tree
+        workdir = tmp_path / "cwd"
+        workdir.mkdir()
+        monkeypatch.chdir(workdir)
+        cli.main(["--jobs-root", str(jobs), "--tasks-dir", str(tasks), "--agent-label", "A", "--no-trajectory"])
+        assert (workdir / "report.md").is_file()
+        assert (workdir / "tables" / "trials.csv").is_file()
+
     def test_neither_manifest_nor_jobs_root(self, tmp_path):
         with pytest.raises(SystemExit):
             cli.main(["--tasks-dir", str(tmp_path), "--output-dir", str(tmp_path)])
@@ -241,3 +250,104 @@ class TestArgumentValidation:
         bad.write_text("# no runs\n")
         with pytest.raises(SystemExit, match=r"no \[\[run\]\] entries"):
             cli.main(["--manifest", str(bad), "--tasks-dir", str(tasks), "--output-dir", str(tmp_path / "out")])
+
+
+class TestDefaultTasksDir:
+    def test_defaults_to_the_tasks_directory_beside_the_package(self, tree, tmp_path):
+        """In a checkout the task metadata is a fixed distance away, so the flag
+        should be optional rather than repeated on every invocation.
+        """
+        jobs, _ = tree
+        out = tmp_path / "out"
+        cli.main(["--jobs-root", str(jobs), "--agent-label", "A", "--output-dir", str(out), "--no-trajectory"])
+        assert (out / "report.md").is_file()
+
+    def test_an_explicit_flag_still_wins(self, tree, tmp_path):
+        """Analysing an old run against the task set it was produced with."""
+        jobs, tasks = tree
+        out = tmp_path / "out"
+        cli.main(
+            [
+                "--jobs-root",
+                str(jobs),
+                "--tasks-dir",
+                str(tasks),
+                "--agent-label",
+                "A",
+                "--output-dir",
+                str(out),
+                "--no-trajectory",
+            ]
+        )
+        import pandas as pd
+
+        cats = pd.read_csv(out / "tables" / "category_summary.csv")["category"].tolist()
+        assert sorted(cats) == ["analysis", "free_energy"]
+
+    def test_the_default_points_at_a_real_directory(self):
+        found = cli.default_tasks_dir()
+        assert found is not None and (found / "01_similes2sim" / "task.toml").is_file()
+
+
+class TestTaskSetMismatch:
+    """A tasks/ directory from a different version than the run used."""
+
+    def test_warns_and_still_completes(self, tree, tmp_path, capsys):
+        """The run has 01_alpha and 02_beta; the task tree only knows 01_alpha."""
+        jobs, _ = tree
+        partial = write_task_tree(tmp_path / "partial", {"01_alpha": {"task_type": "analysis", "difficulty": "easy"}})
+        out = tmp_path / "out"
+        cli.main(
+            [
+                "--jobs-root",
+                str(jobs),
+                "--tasks-dir",
+                str(partial),
+                "--agent-label",
+                "A",
+                "--output-dir",
+                str(out),
+                "--no-trajectory",
+            ]
+        )
+        assert "WARNING" in capsys.readouterr().out
+        assert "02_beta" in capsys.readouterr().out or (out / "report.md").is_file()
+
+    def test_an_unmatched_task_does_not_crash_the_highlights(self, tree, tmp_path):
+        """Joining a NaN category into the single-task-category bullet used to
+        raise TypeError, which took the whole report down.
+        """
+        jobs, _ = tree
+        partial = write_task_tree(tmp_path / "partial", {"01_alpha": {"task_type": "analysis", "difficulty": "easy"}})
+        out = tmp_path / "out"
+        cli.main(
+            [
+                "--jobs-root",
+                str(jobs),
+                "--tasks-dir",
+                str(partial),
+                "--agent-label",
+                "A",
+                "--output-dir",
+                str(out),
+                "--no-trajectory",
+            ]
+        )
+        assert (out / "report.md").is_file()
+
+    def test_no_warning_when_every_task_matches(self, tree, tmp_path, capsys):
+        jobs, tasks = tree
+        cli.main(
+            [
+                "--jobs-root",
+                str(jobs),
+                "--tasks-dir",
+                str(tasks),
+                "--agent-label",
+                "A",
+                "--output-dir",
+                str(tmp_path / "out"),
+                "--no-trajectory",
+            ]
+        )
+        assert "WARNING" not in capsys.readouterr().out

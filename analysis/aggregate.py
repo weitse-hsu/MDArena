@@ -510,7 +510,13 @@ def narrative_highlights(
             f"(a {easy - hard:+.0%} gap), consistent with the assigned difficulty labels tracking real task hardness."
         )
 
-    single_task_categories = category_summary[category_summary["n_tasks"] == 1]["category"].tolist()
+    # `dropna`: a task in the run with no match in the task tree has no
+    # category. That happens whenever the tasks/ directory is a different
+    # version from the one the run used, and joining NaN into the sentence
+    # below raises rather than reading oddly.
+    single_task_categories = [
+        str(c) for c in category_summary[category_summary["n_tasks"] == 1]["category"].dropna().tolist()
+    ]
     if single_task_categories:
         bullets.append(
             f"{len(single_task_categories)} of {len(category_summary)} task categories contain only a single task "
