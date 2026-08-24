@@ -58,6 +58,27 @@ Each run is analysed into `<output-dir>/<label>/`. With two or more, a
 head-to-head `comparison.md` / `comparison.html` is written alongside them.
 Commit the manifest: it is the record of which directories produced a figure.
 
+Batches may be split any way at all -- tasks 1-30 then 31-50, replicate by
+replicate, or interleaved. Attempts are numbered per task by start time, so
+directory layout carries no meaning and nothing needs to line up.
+
+### Trials that never ran
+
+A trial killed by a rate limit is still written to disk and still scored zero,
+because Harbor runs the verifier on whatever the agent left. Left in place it
+occupies attempt 1 and pushes the real result to attempt 2, where `--trials 1`
+would keep the zero and discard the run that worked.
+
+```bash
+mdarena analyze --manifest runs.toml --exclude-exceptions ApiRateLimitError
+```
+
+Excluded trials are dropped and attempts renumbered, and the CLI prints how
+many went and why. Reserve it for failures that say nothing about the agent:
+an `AgentTimeoutError` is a result -- the agent had the budget and did not
+finish -- whereas an `ApiRateLimitError` means the request never reached a
+model. Excluding timeouts would flatter whichever agent times out most.
+
 ## What comes out
 
 Per run, in its own directory:
@@ -129,7 +150,7 @@ files to read first. `cli.py` shows the whole flow in one screen.
   carries the numeric prefix only for tasks 01-19. `loader.py` derives
   `task_id` from the basename of `result["task_id"]["path"]`, which always
   matches the task directory. Key new data on that.
-- **An errored trial is a data point, not a gap.** A trial that timed out or
+- **An errored trial is a data point, not a gap.**  A trial that timed out or
   crashed still scores - Harbor runs the verifier on whatever the agent left.
   Every aggregate reports an *adjusted* view (error counts as 0) and a
   *conditional* view (graded trials only). Pick one deliberately; do not
