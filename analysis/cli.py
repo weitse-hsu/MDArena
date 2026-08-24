@@ -27,11 +27,10 @@ from . import aggregate as agg
 from . import plots
 from . import task_meta as tm
 from . import trajectory as traj
-from .discovery import find_trial_paths
-from .loader import build_trials_dataframe, extract_criteria_rows
+from .loader import (build_trials_dataframe, coverage_report, extract_criteria_rows,
+                     find_trial_paths, select_trials)
 from .report import build_report
 from .report_html import build_html_report
-from .selection import coverage_report, select_trials
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

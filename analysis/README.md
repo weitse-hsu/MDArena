@@ -15,7 +15,7 @@ an in-repo CLI. See "Planned work" for what still differs from that goal.
 pip install -r requirements.txt        # pandas, numpy, matplotlib, tabulate
 
 python -m analysis.cli \
-  --jobs-root ../MDArena_eval/v2/Gemini/3.5-flash/jobs/2026-08-22__22-20-04 \
+  --jobs-root ../MDArena_eval/v2/Gemini/3.5-flash/jobs \
   --tasks-dir ./tasks \
   --trials 3 \
   --ks 1,2,3 \
@@ -27,8 +27,9 @@ Writes `report.md`, `report.html` (self-contained, figures inlined as base64),
 `figures/*.png` and `tables/*.csv`. Safe to re-run at any time, including while
 a sweep is still in flight - it always reads current state.
 
-Useful flags: `--jobs-root` repeats, to pool a run split across several job
-directories; `--trials/-n` caps attempts per task (earliest first, tasks with
+Useful flags: `--jobs-root` takes the directory *containing* timestamped run dirs
+(e.g. `.../jobs`, not `.../jobs/2026-08-22__22-20-04`) and repeats, to pool a
+run split across several of them; `--trials/-n` caps attempts per task (earliest first, tasks with
 fewer are kept and flagged); `--ks` sets the pass@k columns;
 `--no-trajectory` skips trajectory parsing, which is the slow part.
 
@@ -36,19 +37,22 @@ fewer are kept and flagged); `--ks` sets the pass@k columns;
 
 One pipeline, one stage per file. Data flows top to bottom.
 
+```
+loader -> aggregate -> plots -> report / report_html
+   ^          ^
+task_meta  trajectory
+```
+
 | Module | Lines | Role |
 |---|---|---|
-| `discovery.py` | 87 | Find trial directories under one or more jobs roots |
-| `loader.py` | 182 | Parse each trial into flat records; build the trials and criteria frames |
-| `selection.py` | 29 | Take the first N attempts per task; report coverage |
+| `loader.py` | 277 | Find trial directories, parse each into flat records, build the trials and criteria frames, and select the first N attempts per task |
 | `task_meta.py` | 56 | Read `task.toml` for category, difficulty, task type |
 | `trajectory.py` | 97 | Summarise `agent/trajectory.json` into step and tool-use counts |
 | `aggregate.py` | 319 | Every statistic: overall, per task, by group, pass@k, reliability, criteria |
-| `plots.py` | 270 | Matplotlib figures |
-| `palette.py` | 51 | Colours used by `plots.py` |
+| `plots.py` | 317 | Matplotlib figures, and the colour constants they use |
 | `report.py` | 254 | Render the Markdown report |
 | `report_html.py` | 606 | Render the standalone HTML report |
-| `cli.py` | 207 | Argument parsing; wires the stages together |
+| `cli.py` | 206 | Argument parsing; wires the stages together |
 
 `aggregate.py` is where the numbers are defined and is the file to read first.
 `cli.py` shows the whole flow in one screen and is the file to read second.

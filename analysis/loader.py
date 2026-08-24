@@ -9,11 +9,80 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
+from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
 
-from .discovery import TrialPath
+
+# --- Trial discovery (was discovery.py) ------------------------------------
+# Harbor layout: <jobs_root>/<run_timestamp>/<task_id>__<hash>/ containing
+# result.json, config.json, agent/ and verifier/. A jobs_root may hold several
+# timestamped runs, and several jobs_roots may be pooled -- attempt order is
+# recovered downstream by start time, not by directory.
+
+@dataclass(frozen=True)
+class TrialPath:
+    """Pointer to a single trial's directory plus which run/root it came from."""
+
+    trial_dir: Path
+    run_dir: Path
+    jobs_root: Path
+    run_label: str  # human-friendly label, e.g. "jobs/2026-07-16__02-33-46"
+
+
+def _is_run_dir(path: Path) -> bool:
+    """A run dir has a job-level result.json/config.json sitting next to trial dirs."""
+    return path.is_dir() and (path / "result.json").exists() and (path / "config.json").exists()
+
+
+def _is_trial_dir(path: Path) -> bool:
+    return path.is_dir() and (path / "config.json").exists() and "__" in path.name
+
+
+def find_run_dirs(jobs_root: Path) -> list[Path]:
+    """Return timestamped run directories directly under a jobs root.
+
+    Falls back to treating `jobs_root` itself as a run dir if it directly
+    contains trial directories (no extra timestamp nesting).
+    """
+    jobs_root = Path(jobs_root)
+    if not jobs_root.exists():
+        raise FileNotFoundError(f"jobs root does not exist: {jobs_root}")
+
+    run_dirs = sorted(p for p in jobs_root.iterdir() if _is_run_dir(p))
+    if run_dirs:
+        return run_dirs
+
+    # Maybe jobs_root *is* a run dir already.
+    if any(_is_trial_dir(p) for p in jobs_root.iterdir() if p.is_dir()):
+        return [jobs_root]
+
+    return []
+
+
+def find_trial_paths(jobs_roots: list[Path]) -> list[TrialPath]:
+    """Discover every trial directory under the given jobs roots.
+
+    Trials from different roots/runs are pooled together; downstream code
+    groups them back up by task_id and orders them by start time to recover
+    "attempt 1, 2, 3, ..." semantics regardless of which run/root produced them.
+    """
+    trial_paths: list[TrialPath] = []
+    for root in jobs_roots:
+        root = Path(root)
+        for run_dir in find_run_dirs(root):
+            for trial_dir in sorted(run_dir.iterdir()):
+                if _is_trial_dir(trial_dir):
+                    trial_paths.append(
+                        TrialPath(
+                            trial_dir=trial_dir,
+                            run_dir=run_dir,
+                            jobs_root=root,
+                            run_label=f"{root.name}/{run_dir.name}",
+                        )
+                    )
+    return trial_paths
 
 PHASES = ("environment_setup", "agent_setup", "agent_execution", "verifier")
 
@@ -180,3 +249,29 @@ def extract_criteria_rows(df: pd.DataFrame) -> pd.DataFrame:
                     }
                 )
     return pd.DataFrame.from_records(rows)
+
+
+# --- Trial selection (was selection.py) ------------------------------------
+
+def select_trials(df: pd.DataFrame, n_trials: int | None) -> pd.DataFrame:
+    """Keep at most `n_trials` earliest attempts per task (by started_at,
+    already encoded in `attempt_index`). `n_trials=None` keeps everything.
+
+    Tasks with fewer available attempts than requested are kept as-is (with
+    a `n_available_trials` < n_trials, visible to the caller via coverage
+    reporting) rather than dropped -- partial data is still useful signal
+    while a run is in flight.
+    """
+    if n_trials is None:
+        return df.copy()
+    return df[df["attempt_index"] <= n_trials].copy()
+
+
+def coverage_report(df: pd.DataFrame, n_trials: int | None) -> pd.DataFrame:
+    """Per-task count of available attempts vs. how many were requested."""
+    counts = df.groupby("task_id")["attempt_index"].max().rename("n_available_trials")
+    counts = counts.to_frame()
+    if n_trials is not None:
+        counts["n_requested_trials"] = n_trials
+        counts["fully_covered"] = counts["n_available_trials"] >= n_trials
+    return counts.reset_index()
