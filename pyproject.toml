@@ -6,10 +6,10 @@ select = ["E", "W", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "."]
 
 [tool.coverage.run]
-source = ["scripts"]
+source = ["scripts", "analysis"]
 omit = ["tests/*"]
 
 [tool.coverage.report]

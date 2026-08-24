@@ -31,13 +31,24 @@ class TrialPath:
     run_label: str  # human-friendly label, e.g. "jobs/2026-07-16__02-33-46"
 
 
-def _is_run_dir(path: Path) -> bool:
-    """A run dir has a job-level result.json/config.json sitting next to trial dirs."""
-    return path.is_dir() and (path / "result.json").exists() and (path / "config.json").exists()
-
-
 def _is_trial_dir(path: Path) -> bool:
-    return path.is_dir() and (path / "config.json").exists() and "__" in path.name
+    """One trial: `<task_id>__<hash>` holding the agent and verifier output."""
+    if not path.is_dir() or "__" not in path.name:
+        return False
+    if not (path / "config.json").exists():
+        return False
+    return (path / "verifier").is_dir() or (path / "agent").is_dir()
+
+
+def _is_run_dir(path: Path) -> bool:
+    """A run: a directory that *contains* trial directories.
+
+    Defined structurally rather than by which files it holds. A trial carries
+    the same `config.json` and `result.json` a run does, and a run's timestamp
+    name (`2026-01-01__00-00-00`) contains the same `__` a trial name does, so
+    neither files nor naming can tell them apart -- only what is nested inside.
+    """
+    return path.is_dir() and any(_is_trial_dir(c) for c in path.iterdir() if c.is_dir())
 
 
 def find_run_dirs(jobs_root: Path) -> list[Path]:

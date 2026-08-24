@@ -56,23 +56,22 @@ def paired_difference(
     survives is reported so a shrinking overlap is visible.
     """
     shared = a.index.intersection(b.index)
-    if len(shared) < 2:
-        return {"n_tasks": len(shared), "mean_diff": float("nan"),
-                "ci_low": float("nan"), "ci_high": float("nan"), "n_better": 0, "n_worse": 0}
+    if len(shared) == 0:
+        return {"n_tasks": 0, "mean_diff": float("nan"), "ci_low": float("nan"),
+                "ci_high": float("nan"), "n_better": 0, "n_worse": 0}
 
     diff = (b.loc[shared, column] - a.loc[shared, column]).to_numpy(dtype=float)
+    base = {"n_tasks": int(len(shared)), "mean_diff": float(diff.mean()),
+            "n_better": int((diff > 0).sum()), "n_worse": int((diff < 0).sum())}
+    if len(shared) < 2:
+        # The mean is well defined from one task; an interval is not.
+        return {**base, "ci_low": float("nan"), "ci_high": float("nan")}
+
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(diff), size=(n_boot, len(diff)))
     means = diff[idx].mean(axis=1)
     lo, hi = np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)])
-    return {
-        "n_tasks": int(len(shared)),
-        "mean_diff": float(diff.mean()),
-        "ci_low": float(lo),
-        "ci_high": float(hi),
-        "n_better": int((diff > 0).sum()),
-        "n_worse": int((diff < 0).sum()),
-    }
+    return {**base, "ci_low": float(lo), "ci_high": float(hi)}
 
 
 def headline_table(summaries: dict[str, dict]) -> pd.DataFrame:
