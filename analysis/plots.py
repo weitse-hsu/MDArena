@@ -319,3 +319,47 @@ def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Pat
     _clean_axes(ax)
     ax.grid(axis="y", color=GRIDLINE, linewidth=0.8, zorder=0)
     return _save(fig, output_dir, filename)
+
+
+def plot_model_comparison(headline: pd.DataFrame, output_dir: Path,
+                          filename: str = "model_comparison.png") -> Path:
+    """Grouped bars of the three headline rates, with the strict pass@1 CI.
+
+    Only strict pass@1 carries an error bar: it is the metric the comparison
+    turns on, and drawing intervals on all three would imply the other two had
+    been given the same paired treatment, which they have not.
+    """
+    metrics = [("strict_pass_at_1", "Strict pass@1"),
+               ("mean_correctness_adj", "Correctness"),
+               ("mean_process_adj", "Process")]
+    models = headline["model"].tolist()
+    n_m, n_g = len(models), len(metrics)
+    fig, ax = plt.subplots(figsize=(max(6.5, 1.6 * n_m * n_g / 2), 4.2))
+    width = 0.8 / n_m
+    x = np.arange(n_g)
+    colors = CATEGORICAL
+
+    for i, model in enumerate(models):
+        row = headline[headline["model"] == model].iloc[0]
+        vals = [row[k] for k, _ in metrics]
+        offset = (i - (n_m - 1) / 2) * width
+        err = None
+        if pd.notna(row.get("strict_ci_low")):
+            lo = row["strict_pass_at_1"] - row["strict_ci_low"]
+            hi = row["strict_ci_high"] - row["strict_pass_at_1"]
+            err = [[lo, 0, 0], [hi, 0, 0]]
+        ax.bar(x + offset, vals, width, label=model, color=colors[i % len(colors)],
+               yerr=err, capsize=3, error_kw={"ecolor": INK_SECONDARY, "lw": 1})
+        for xi, v in zip(x + offset, vals):
+            ax.text(xi, v + 0.02, f"{v:.0%}", ha="center", va="bottom",
+                    fontsize=7, color=INK_SECONDARY)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([lab for _, lab in metrics])
+    ax.set_ylim(0, 1.12)
+    ax.set_ylabel("Rate (errors counted as 0)")
+    ax.set_title("Headline rates by model")
+    ax.legend(frameon=False, fontsize=8)
+    ax.grid(axis="y", color=GRIDLINE, lw=0.6)
+    ax.set_axisbelow(True)
+    return _save(fig, output_dir, filename)
