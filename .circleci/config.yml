@@ -15,7 +15,7 @@ jobs:
           command: pip install -r requirements-dev.txt
       - run:
           name: Run unit tests with coverage
-          command: pytest tests/ --cov=scripts --cov-report=xml --cov-report=term-missing
+          command: pytest tests/ --cov=scripts --cov=analysis --cov-report=xml --cov-report=term-missing
       - codecov/upload:
           file: coverage.xml
 
