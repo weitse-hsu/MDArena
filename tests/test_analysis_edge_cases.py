@@ -16,12 +16,17 @@ class TestPandasCompat:
     """`include_groups=` exists only from pandas 2.2; both branches must agree."""
 
     def test_both_branches_produce_the_same_table(self, monkeypatch):
-        df = pd.DataFrame({
-            "task_id": ["a", "a", "b"],
-            "correctness": [1.0, 0.0, 1.0], "process": [1.0, 1.0, 1.0],
-            "status": ["completed"] * 3, "cost_usd": [1.0] * 3,
-            "wall_time_sec": [60.0] * 3, "exception_type": [None] * 3,
-        })
+        df = pd.DataFrame(
+            {
+                "task_id": ["a", "a", "b"],
+                "correctness": [1.0, 0.0, 1.0],
+                "process": [1.0, 1.0, 1.0],
+                "status": ["completed"] * 3,
+                "cost_usd": [1.0] * 3,
+                "wall_time_sec": [60.0] * 3,
+                "exception_type": [None] * 3,
+            }
+        )
         modern = agg.task_level_summary(df)
         monkeypatch.setattr(agg, "_PD_GE_22", False)
         legacy = agg.task_level_summary(df)
@@ -45,6 +50,7 @@ class TestInFlightSweep:
         run = write_run(tmp_path / "jobs", "r", [])
         d = write_trial(run, "01_alpha", "a", "2026-01-01T00:00:00Z")
         import json
+
         result = json.loads((d / "result.json").read_text())
         del result["finished_at"]
         (d / "result.json").write_text(json.dumps(result))
@@ -54,6 +60,7 @@ class TestInFlightSweep:
         run = write_run(tmp_path / "jobs", "r", [])
         d = write_trial(run, "01_alpha", "a", "2026-01-01T00:00:00Z")
         import json
+
         result = json.loads((d / "result.json").read_text())
         result["started_at"] = "not a date"
         (d / "result.json").write_text(json.dumps(result))
@@ -62,15 +69,17 @@ class TestInFlightSweep:
 
 class TestErrorReporting:
     def _with_errors(self):
-        return pd.DataFrame({
-            "task_id": ["a", "b", "c", "d"],
-            "correctness": [1.0, None, None, 0.0],
-            "process": [1.0, None, None, 0.0],
-            "status": ["completed", "error", "error", "completed"],
-            "exception_type": [None, "AgentTimeoutError", "AgentTimeoutError",
-                               None],
-            "cost_usd": [1.0] * 4, "wall_time_sec": [60.0] * 4,
-        })
+        return pd.DataFrame(
+            {
+                "task_id": ["a", "b", "c", "d"],
+                "correctness": [1.0, None, None, 0.0],
+                "process": [1.0, None, None, 0.0],
+                "status": ["completed", "error", "error", "completed"],
+                "exception_type": [None, "AgentTimeoutError", "AgentTimeoutError", None],
+                "cost_usd": [1.0] * 4,
+                "wall_time_sec": [60.0] * 4,
+            }
+        )
 
     def test_reliability_ranks_the_exception_types(self):
         out = agg.reliability_summary(self._with_errors())
@@ -90,16 +99,21 @@ class TestErrorReporting:
         task_summary = agg.task_level_summary(df)
         empty_groups = pd.DataFrame(columns=["category", "n_tasks"])
         bullets = agg.narrative_highlights(
-            df, task_summary, empty_groups, pd.DataFrame(columns=["difficulty"]),
-            agg.reliability_summary(df), {"cost_vs_correctness": None})
+            df,
+            task_summary,
+            empty_groups,
+            pd.DataFrame(columns=["difficulty"]),
+            agg.reliability_summary(df),
+            {"cost_vs_correctness": None},
+        )
         assert any("AgentTimeoutError" in b for b in bullets)
 
     def test_highlights_flag_single_task_categories(self):
         df = self._with_errors()
         cats = pd.DataFrame({"category": ["lonely", "busy"], "n_tasks": [1, 3]})
         bullets = agg.narrative_highlights(
-            df, agg.task_level_summary(df), cats,
-            pd.DataFrame(columns=["difficulty"]), pd.DataFrame(), {})
+            df, agg.task_level_summary(df), cats, pd.DataFrame(columns=["difficulty"]), pd.DataFrame(), {}
+        )
         assert any("lonely" in b for b in bullets)
 
 

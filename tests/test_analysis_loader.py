@@ -15,11 +15,20 @@ from conftest_analysis import write_run, write_task_tree, write_trial
 @pytest.fixture
 def jobs(tmp_path):
     root = tmp_path / "jobs"
-    write_run(root, "2026-01-01__00-00-00", [
-        {"task_id": "01_alpha", "suffix": "aaa", "started_at": "2026-01-01T00:00:00Z"},
-        {"task_id": "02_beta", "suffix": "bbb", "started_at": "2026-01-01T00:05:00Z",
-         "correctness": 0.5, "process": 0.0},
-    ])
+    write_run(
+        root,
+        "2026-01-01__00-00-00",
+        [
+            {"task_id": "01_alpha", "suffix": "aaa", "started_at": "2026-01-01T00:00:00Z"},
+            {
+                "task_id": "02_beta",
+                "suffix": "bbb",
+                "started_at": "2026-01-01T00:05:00Z",
+                "correctness": 0.5,
+                "process": 0.0,
+            },
+        ],
+    )
     return root
 
 
@@ -35,10 +44,8 @@ class TestDiscovery:
 
     def test_pools_several_roots(self, tmp_path):
         a, b = tmp_path / "jobs_a", tmp_path / "jobs_b"
-        write_run(a, "r1", [{"task_id": "01_alpha", "suffix": "a1",
-                             "started_at": "2026-01-01T00:00:00Z"}])
-        write_run(b, "r2", [{"task_id": "01_alpha", "suffix": "b1",
-                             "started_at": "2026-01-02T00:00:00Z"}])
+        write_run(a, "r1", [{"task_id": "01_alpha", "suffix": "a1", "started_at": "2026-01-01T00:00:00Z"}])
+        write_run(b, "r2", [{"task_id": "01_alpha", "suffix": "b1", "started_at": "2026-01-02T00:00:00Z"}])
         assert len(loader.find_trial_paths([a, b])) == 2
 
     def test_records_which_run_each_trial_came_from(self, jobs):
@@ -62,8 +69,7 @@ class TestTaskIdJoinKey:
         the basename of `task_id.path` instead. This asserts that directly.
         """
         run = write_run(tmp_path / "jobs", "r", [])
-        write_trial(run, "30_gamma", "x", "2026-01-01T00:00:00Z",
-                    task_name="cam_umbrella_pore_6nq0")
+        write_trial(run, "30_gamma", "x", "2026-01-01T00:00:00Z", task_name="cam_umbrella_pore_6nq0")
         df = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"]))
         assert df["task_id"].tolist() == ["30_gamma"]
 
@@ -81,10 +87,8 @@ class TestReplicateIndexing:
     def test_numbering_crosses_run_directories(self, tmp_path):
         """A sweep split into batches is still one sequence of attempts."""
         a, b = tmp_path / "jobs_a", tmp_path / "jobs_b"
-        write_run(a, "r1", [{"task_id": "01_alpha", "suffix": "second",
-                             "started_at": "2026-01-02T00:00:00Z"}])
-        write_run(b, "r2", [{"task_id": "01_alpha", "suffix": "first",
-                             "started_at": "2026-01-01T00:00:00Z"}])
+        write_run(a, "r1", [{"task_id": "01_alpha", "suffix": "second", "started_at": "2026-01-02T00:00:00Z"}])
+        write_run(b, "r2", [{"task_id": "01_alpha", "suffix": "first", "started_at": "2026-01-01T00:00:00Z"}])
         df = loader.build_trials_dataframe(loader.find_trial_paths([a, b]))
         assert sorted(df["attempt_index"]) == [1, 2]
         assert "first" in df.sort_values("attempt_index").iloc[0]["trial_name"]
@@ -132,8 +136,7 @@ class TestScoreParsing:
     def test_a_trial_without_reward_details_still_loads(self, tmp_path):
         """A crash before grading is a row with null scores, not a dropped trial."""
         run = write_run(tmp_path / "jobs", "r", [])
-        write_trial(run, "01_alpha", "x", "2026-01-01T00:00:00Z", correctness=None,
-                    exception_type="AgentTimeoutError")
+        write_trial(run, "01_alpha", "x", "2026-01-01T00:00:00Z", correctness=None, exception_type="AgentTimeoutError")
         df = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"]))
         assert len(df) == 1
         assert df["exception_type"].iloc[0] == "AgentTimeoutError"
@@ -151,19 +154,18 @@ class TestTaskMetadata:
         """v0.2 renamed `category` to `task_type`; reading the old name gave
         every task a null category and collapsed the grouping to one bucket.
         """
-        tasks = write_task_tree(tmp_path / "tasks", {
-            "01_alpha": {"task_type": "analysis", "difficulty": "easy"}})
+        tasks = write_task_tree(tmp_path / "tasks", {"01_alpha": {"task_type": "analysis", "difficulty": "easy"}})
         meta = task_meta.load_task_metadata(tasks)
         assert meta["category"].tolist() == ["analysis"]
 
     def test_falls_back_to_category_for_v0_1_tasks(self, tmp_path):
-        tasks = write_task_tree(tmp_path / "tasks", {
-            "01_alpha": {"category": "legacy_name", "difficulty": "hard"}})
+        tasks = write_task_tree(tmp_path / "tasks", {"01_alpha": {"category": "legacy_name", "difficulty": "hard"}})
         assert task_meta.load_task_metadata(tasks)["category"].tolist() == ["legacy_name"]
 
     def test_task_type_wins_when_both_are_present(self, tmp_path):
-        tasks = write_task_tree(tmp_path / "tasks", {
-            "01_alpha": {"task_type": "new", "category": "old", "difficulty": "easy"}})
+        tasks = write_task_tree(
+            tmp_path / "tasks", {"01_alpha": {"task_type": "new", "category": "old", "difficulty": "easy"}}
+        )
         assert task_meta.load_task_metadata(tasks)["category"].tolist() == ["new"]
 
     def test_difficulty_order_is_low_to_high(self):

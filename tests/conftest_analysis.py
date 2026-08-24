@@ -37,11 +37,13 @@ def write_trial(
         "trial_name": d.name,
         "started_at": started_at,
         "finished_at": finished,
-        "agent_info": {"name": "test-agent", "version": "1.0",
-                       "model_info": {"name": "test-model", "provider": "test"}},
+        "agent_info": {
+            "name": "test-agent",
+            "version": "1.0",
+            "model_info": {"name": "test-model", "provider": "test"},
+        },
         "agent_execution": {"started_at": started_at, "finished_at": finished},
-        "agent_result": {"n_input_tokens": 100, "n_cache_tokens": 0,
-                         "n_output_tokens": 10, "cost_usd": cost_usd},
+        "agent_result": {"n_input_tokens": 100, "n_cache_tokens": 0, "n_output_tokens": 10, "cost_usd": cost_usd},
         "verifier_result": {"rewards": {}},
     }
     if correctness is not None:
@@ -52,15 +54,23 @@ def write_trial(
     (d / "result.json").write_text(json.dumps(result))
 
     if correctness is not None:
-        (d / "verifier" / "reward.json").write_text(
-            json.dumps({"correctness": correctness, "process": process}))
-        (d / "verifier" / "reward-details.json").write_text(json.dumps({
-            "correctness": {"score": correctness, "criteria": [
-                {"name": "file_exists:outputs/x", "value": correctness >= 1.0, "weight": 1.0}]},
-            "process": {"score": process, "criteria": [
-                {"name": "did the agent do the thing?", "value": (process or 0) >= 1.0,
-                 "weight": 1.0}]},
-        }))
+        (d / "verifier" / "reward.json").write_text(json.dumps({"correctness": correctness, "process": process}))
+        (d / "verifier" / "reward-details.json").write_text(
+            json.dumps(
+                {
+                    "correctness": {
+                        "score": correctness,
+                        "criteria": [{"name": "file_exists:outputs/x", "value": correctness >= 1.0, "weight": 1.0}],
+                    },
+                    "process": {
+                        "score": process,
+                        "criteria": [
+                            {"name": "did the agent do the thing?", "value": (process or 0) >= 1.0, "weight": 1.0}
+                        ],
+                    },
+                }
+            )
+        )
     return d
 
 
@@ -98,8 +108,7 @@ def write_trajectory(trial_dir: Path, steps: list[dict], total_steps: int | None
     return path
 
 
-def step(tools: list[str] | None = None, reasoning: str | None = None,
-         observation: str | None = None) -> dict:
+def step(tools: list[str] | None = None, reasoning: str | None = None, observation: str | None = None) -> dict:
     """One trajectory step, with only the fields the summariser reads."""
     out: dict = {}
     if tools:

@@ -14,8 +14,7 @@ from conftest_analysis import write_run
 @pytest.fixture
 def jobs(tmp_path):
     root = tmp_path / "eval" / "modelA" / "jobs"
-    write_run(root, "r1", [{"task_id": "01_alpha", "suffix": "a",
-                            "started_at": "2026-01-01T00:00:00Z"}])
+    write_run(root, "r1", [{"task_id": "01_alpha", "suffix": "a", "started_at": "2026-01-01T00:00:00Z"}])
     return root
 
 
@@ -47,15 +46,12 @@ class TestParsing:
         assert run.trials is None and run.version is None
 
     def test_per_run_trials_and_version_are_carried(self, tmp_path, jobs):
-        m = manifest(tmp_path,
-                     f'[[run]]\nlabel = "A"\njobs = ["{jobs}"]\ntrials = 2\nversion = "v0.2"\n')
+        m = manifest(tmp_path, f'[[run]]\nlabel = "A"\njobs = ["{jobs}"]\ntrials = 2\nversion = "v0.2"\n')
         run = load_manifest(m)[0]
         assert run.trials == 2 and run.version == "v0.2"
 
     def test_several_runs_keep_their_order(self, tmp_path, jobs):
-        m = manifest(tmp_path,
-                     f'[[run]]\nlabel = "A"\njobs = ["{jobs}"]\n'
-                     f'[[run]]\nlabel = "B"\njobs = ["{jobs}"]\n')
+        m = manifest(tmp_path, f'[[run]]\nlabel = "A"\njobs = ["{jobs}"]\n[[run]]\nlabel = "B"\njobs = ["{jobs}"]\n')
         assert [r.label for r in load_manifest(m)] == ["A", "B"]
 
 

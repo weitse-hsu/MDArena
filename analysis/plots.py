@@ -62,6 +62,7 @@ def categorical_colors(labels: list[str]) -> dict[str, str]:
         colors[label] = CATEGORICAL[i] if i < len(CATEGORICAL) else INK_MUTED
     return colors
 
+
 # --- Figures ---------------------------------------------------------------
 
 plt.rcParams.update(
@@ -118,10 +119,22 @@ def plot_group_summary(group_df: pd.DataFrame, group_col: str, output_dir: Path,
     ax.set_xlabel("Mean reward (reliability-adjusted, errors = 0)")
     ax.set_title(title)
     for yi, row in zip(y, d.itertuples()):
-        ax.text(row.mean_correctness_adj + 0.015, yi + height / 2, f"{row.mean_correctness_adj:.2f}",
-                va="center", fontsize=8, color=INK_SECONDARY)
-        ax.text(row.mean_process_adj + 0.015, yi - height / 2, f"{row.mean_process_adj:.2f}",
-                va="center", fontsize=8, color=INK_SECONDARY)
+        ax.text(
+            row.mean_correctness_adj + 0.015,
+            yi + height / 2,
+            f"{row.mean_correctness_adj:.2f}",
+            va="center",
+            fontsize=8,
+            color=INK_SECONDARY,
+        )
+        ax.text(
+            row.mean_process_adj + 0.015,
+            yi - height / 2,
+            f"{row.mean_process_adj:.2f}",
+            va="center",
+            fontsize=8,
+            color=INK_SECONDARY,
+        )
     _clean_axes(ax)
     ax.legend(loc="lower right", frameon=False)
     return _save(fig, output_dir, filename)
@@ -167,8 +180,9 @@ def plot_task_level(task_summary: pd.DataFrame, output_dir: Path, filename: str 
     return _save(fig, output_dir, filename)
 
 
-def plot_consistency(task_summary: pd.DataFrame, n_trials: int, output_dir: Path,
-                     filename: str = "consistency.png") -> Path:
+def plot_consistency(
+    task_summary: pd.DataFrame, n_trials: int, output_dir: Path, filename: str = "consistency.png"
+) -> Path:
     """How many tasks had 0, some, or all trials pass -- using the status palette
     (critical=all fail, warning=mixed, good=all pass).
     """
@@ -220,16 +234,24 @@ def plot_reliability(reliability_df: pd.DataFrame, output_dir: Path, filename: s
     return _save(fig, output_dir, filename)
 
 
-def plot_correctness_vs_process(df: pd.DataFrame, output_dir: Path,
-                                filename: str = "correctness_vs_process.png") -> Path:
+def plot_correctness_vs_process(
+    df: pd.DataFrame, output_dir: Path, filename: str = "correctness_vs_process.png"
+) -> Path:
     completed = df[df["status"] == "completed"].dropna(subset=["correctness", "process"])
     if completed.empty:
         return None
     fig, ax = plt.subplots(figsize=(6, 6))
     rng = np.random.default_rng(0)
     jitter = lambda s: s + rng.uniform(-0.012, 0.012, size=len(s))  # noqa: E731
-    ax.scatter(jitter(completed["correctness"]), jitter(completed["process"]),
-               s=32, color=CATEGORICAL[0], alpha=0.55, edgecolor="white", linewidth=0.4)
+    ax.scatter(
+        jitter(completed["correctness"]),
+        jitter(completed["process"]),
+        s=32,
+        color=CATEGORICAL[0],
+        alpha=0.55,
+        edgecolor="white",
+        linewidth=0.4,
+    )
     ax.plot([0, 1], [0, 1], color=INK_MUTED, linewidth=1, linestyle="--", zorder=1)
     ax.set_xlim(-0.05, 1.05)
     ax.set_ylim(-0.05, 1.05)
@@ -248,15 +270,24 @@ def plot_cost_and_tokens(df: pd.DataFrame, output_dir: Path, filename: str = "co
     if d.empty:
         return None
     d["outcome"] = np.where(
-        d["status"] == "error", "error",
+        d["status"] == "error",
+        "error",
         np.where(d["correctness"].fillna(0) >= 0.999, "pass", "fail"),
     )
     color_map = {"pass": STATUS["good"], "fail": STATUS["serious"], "error": STATUS["critical"]}
 
     fig, ax = plt.subplots(figsize=(7, 6))
     for outcome, sub in d.groupby("outcome"):
-        ax.scatter(sub["wall_time_sec"] / 60.0, sub["cost_usd"], s=28, alpha=0.65,
-                   color=color_map[outcome], edgecolor="white", linewidth=0.4, label=outcome)
+        ax.scatter(
+            sub["wall_time_sec"] / 60.0,
+            sub["cost_usd"],
+            s=28,
+            alpha=0.65,
+            color=color_map[outcome],
+            edgecolor="white",
+            linewidth=0.4,
+            label=outcome,
+        )
     ax.set_xlabel("Wall time (minutes)")
     ax.set_ylabel("Cost (USD)")
     ax.set_title("Per-trial cost vs. wall time, by outcome")
@@ -265,8 +296,9 @@ def plot_cost_and_tokens(df: pd.DataFrame, output_dir: Path, filename: str = "co
     return _save(fig, output_dir, filename)
 
 
-def plot_criteria_breakdown(criteria_summary: pd.DataFrame, output_dir: Path,
-                            filename: str = "criteria_breakdown.png") -> Path:
+def plot_criteria_breakdown(
+    criteria_summary: pd.DataFrame, output_dir: Path, filename: str = "criteria_breakdown.png"
+) -> Path:
     if criteria_summary.empty:
         return None
     d = criteria_summary.sort_values("pass_rate")
@@ -299,8 +331,9 @@ def plot_tool_usage(tool_totals: pd.Series, output_dir: Path, filename: str = "t
     return _save(fig, output_dir, filename)
 
 
-def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Path,
-                        filename: str = "steps_vs_score.png") -> Path:
+def plot_steps_vs_score(
+    traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Path, filename: str = "steps_vs_score.png"
+) -> Path:
     if traj_df.empty:
         return None
     merged = df.merge(traj_df[["trial_name", "n_steps"]], on="trial_name", how="inner")
@@ -310,8 +343,15 @@ def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Pat
         return None
 
     fig, ax = plt.subplots(figsize=(7, 5.5))
-    ax.scatter(merged["n_steps"], merged["correctness_adj"], s=28, alpha=0.6,
-               color=CATEGORICAL[6], edgecolor="white", linewidth=0.4)
+    ax.scatter(
+        merged["n_steps"],
+        merged["correctness_adj"],
+        s=28,
+        alpha=0.6,
+        color=CATEGORICAL[6],
+        edgecolor="white",
+        linewidth=0.4,
+    )
     ax.set_xlabel("Number of agent steps")
     ax.set_ylabel("Correctness (reliability-adjusted)")
     ax.set_title("Agent effort (step count) vs. outcome")
@@ -321,17 +361,18 @@ def plot_steps_vs_score(traj_df: pd.DataFrame, df: pd.DataFrame, output_dir: Pat
     return _save(fig, output_dir, filename)
 
 
-def plot_model_comparison(headline: pd.DataFrame, output_dir: Path,
-                          filename: str = "model_comparison.png") -> Path:
+def plot_model_comparison(headline: pd.DataFrame, output_dir: Path, filename: str = "model_comparison.png") -> Path:
     """Grouped bars of the three headline rates, with the strict pass@1 CI.
 
     Only strict pass@1 carries an error bar: it is the metric the comparison
     turns on, and drawing intervals on all three would imply the other two had
     been given the same paired treatment, which they have not.
     """
-    metrics = [("strict_pass_at_1", "Strict pass@1"),
-               ("mean_correctness_adj", "Correctness"),
-               ("mean_process_adj", "Process")]
+    metrics = [
+        ("strict_pass_at_1", "Strict pass@1"),
+        ("mean_correctness_adj", "Correctness"),
+        ("mean_process_adj", "Process"),
+    ]
     models = headline["model"].tolist()
     n_m, n_g = len(models), len(metrics)
     fig, ax = plt.subplots(figsize=(max(6.5, 1.6 * n_m * n_g / 2), 4.2))
@@ -348,11 +389,18 @@ def plot_model_comparison(headline: pd.DataFrame, output_dir: Path,
             lo = row["strict_pass_at_1"] - row["strict_ci_low"]
             hi = row["strict_ci_high"] - row["strict_pass_at_1"]
             err = [[lo, 0, 0], [hi, 0, 0]]
-        ax.bar(x + offset, vals, width, label=model, color=colors[i % len(colors)],
-               yerr=err, capsize=3, error_kw={"ecolor": INK_SECONDARY, "lw": 1})
+        ax.bar(
+            x + offset,
+            vals,
+            width,
+            label=model,
+            color=colors[i % len(colors)],
+            yerr=err,
+            capsize=3,
+            error_kw={"ecolor": INK_SECONDARY, "lw": 1},
+        )
         for xi, v in zip(x + offset, vals):
-            ax.text(xi, v + 0.02, f"{v:.0%}", ha="center", va="bottom",
-                    fontsize=7, color=INK_SECONDARY)
+            ax.text(xi, v + 0.02, f"{v:.0%}", ha="center", va="bottom", fontsize=7, color=INK_SECONDARY)
 
     ax.set_xticks(x)
     ax.set_xticklabels([lab for _, lab in metrics])

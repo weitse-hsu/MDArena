@@ -17,11 +17,12 @@ from analysis import aggregate as agg
 
 def trials(rows: list[tuple[str, float, float]], status: str = "completed") -> pd.DataFrame:
     """(task_id, correctness, process) triples as a trials frame."""
-    return pd.DataFrame([
-        {"task_id": t, "correctness": c, "process": p, "status": status,
-         "cost_usd": 1.0, "wall_time_sec": 60.0}
-        for t, c, p in rows
-    ])
+    return pd.DataFrame(
+        [
+            {"task_id": t, "correctness": c, "process": p, "status": status, "cost_usd": 1.0, "wall_time_sec": 60.0}
+            for t, c, p in rows
+        ]
+    )
 
 
 class TestPassAtK:
@@ -91,15 +92,13 @@ class TestZeroFill:
 
 class TestBootstrapCI:
     def test_brackets_the_point_estimate(self):
-        df = pd.DataFrame({"task_id": [f"t{i}" for i in range(40)],
-                           "v": [0.0, 1.0] * 20})
+        df = pd.DataFrame({"task_id": [f"t{i}" for i in range(40)], "v": [0.0, 1.0] * 20})
         lo, hi, hw = agg.bootstrap_ci(df, "v", n_boot=500)
         assert lo < 0.5 < hi
         assert hw > 0
 
     def test_is_deterministic_for_a_fixed_seed(self):
-        df = pd.DataFrame({"task_id": [f"t{i}" for i in range(30)],
-                           "v": np.linspace(0, 1, 30)})
+        df = pd.DataFrame({"task_id": [f"t{i}" for i in range(30)], "v": np.linspace(0, 1, 30)})
         assert agg.bootstrap_ci(df, "v", n_boot=300) == agg.bootstrap_ci(df, "v", n_boot=300)
 
     def test_clustering_widens_the_interval(self):
@@ -109,8 +108,9 @@ class TestBootstrapCI:
         task-clustered interval must come out wider than that.
         """
         vals = [0.0, 1.0] * 10
-        clustered = pd.DataFrame({"task_id": sum([[f"t{i}"] * 3 for i in range(20)], []),
-                                  "v": sum([[v] * 3 for v in vals], [])})
+        clustered = pd.DataFrame(
+            {"task_id": sum([[f"t{i}"] * 3 for i in range(20)], []), "v": sum([[v] * 3 for v in vals], [])}
+        )
         flat = pd.DataFrame({"task_id": [f"t{i}" for i in range(60)], "v": vals * 3})
         _, _, hw_clustered = agg.bootstrap_ci(clustered, "v", n_boot=1000)
         _, _, hw_flat = agg.bootstrap_ci(flat, "v", n_boot=1000)

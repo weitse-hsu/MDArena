@@ -21,6 +21,7 @@ import pandas as pd
 # timestamped runs, and several jobs_roots may be pooled -- attempt order is
 # recovered downstream by start time, not by directory.
 
+
 @dataclass(frozen=True)
 class TrialPath:
     """Pointer to a single trial's directory plus which run/root it came from."""
@@ -95,6 +96,7 @@ def find_trial_paths(jobs_roots: list[Path]) -> list[TrialPath]:
                     )
     return trial_paths
 
+
 PHASES = ("environment_setup", "agent_setup", "agent_execution", "verifier")
 
 
@@ -166,9 +168,7 @@ def load_trial_record(tp: TrialPath) -> dict[str, Any] | None:
         "status": status,
         "started_at": started_at,
         "finished_at": finished_at,
-        "wall_time_sec": (finished_at - started_at).total_seconds()
-        if started_at and finished_at
-        else None,
+        "wall_time_sec": (finished_at - started_at).total_seconds() if started_at and finished_at else None,
         "agent_name": agent_info.get("name"),
         "agent_version": agent_info.get("version"),
         "model_name": model_info.get("name"),
@@ -240,8 +240,10 @@ def extract_criteria_rows(df: pd.DataFrame) -> pd.DataFrame:
                 elif isinstance(value, (int, float)):
                     numeric_value = float(value)
                 elif isinstance(value, str):
-                    numeric_value = 1.0 if value.strip().lower() in ("yes", "true", "pass") else (
-                        0.0 if value.strip().lower() in ("no", "false", "fail") else None
+                    numeric_value = (
+                        1.0
+                        if value.strip().lower() in ("yes", "true", "pass")
+                        else (0.0 if value.strip().lower() in ("no", "false", "fail") else None)
                     )
                 rows.append(
                     {
@@ -263,6 +265,7 @@ def extract_criteria_rows(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # --- Trial selection (was selection.py) ------------------------------------
+
 
 def select_trials(df: pd.DataFrame, n_trials: int | None) -> pd.DataFrame:
     """Keep at most `n_trials` earliest attempts per task (by started_at,

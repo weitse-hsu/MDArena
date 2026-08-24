@@ -12,11 +12,19 @@ from analysis import compare as cmp_
 
 
 def trials(rows: list[tuple[str, float, float]]) -> pd.DataFrame:
-    return pd.DataFrame([
-        {"task_id": t, "correctness": c, "process": p, "status": "completed",
-         "cost_usd": 1.0, "wall_time_sec": 60.0}
-        for t, c, p in rows
-    ])
+    return pd.DataFrame(
+        [
+            {
+                "task_id": t,
+                "correctness": c,
+                "process": p,
+                "status": "completed",
+                "cost_usd": 1.0,
+                "wall_time_sec": 60.0,
+            }
+            for t, c, p in rows
+        ]
+    )
 
 
 class TestPerTaskScores:
@@ -42,7 +50,7 @@ class TestPerTaskScores:
 
 class TestPairedDifference:
     def test_sign_is_b_minus_a(self):
-        a = cmp_.per_task_scores(trials([("t1", 0.0, 0.0)]* 1 + [("t2", 0.0, 0.0)]))
+        a = cmp_.per_task_scores(trials([("t1", 0.0, 0.0)] * 1 + [("t2", 0.0, 0.0)]))
         b = cmp_.per_task_scores(trials([("t1", 1.0, 1.0)] + [("t2", 1.0, 1.0)]))
         d = cmp_.paired_difference(a, b, "strict")
         assert d["mean_diff"] == pytest.approx(1.0)
@@ -80,10 +88,10 @@ class TestPairedDifference:
         base = [(f"t{i}", float(i % 2), float(i % 2)) for i in range(20)]
         a = cmp_.per_task_scores(trials(base))
         b = a.copy()
-        b["strict"] = b["strict"] * 0.0 + a["strict"]   # identical
+        b["strict"] = b["strict"] * 0.0 + a["strict"]  # identical
         d = cmp_.paired_difference(a, b, "strict")
         assert d["ci_high"] - d["ci_low"] == 0.0
-        assert a["strict"].std() > 0        # the tasks themselves vary a lot
+        assert a["strict"].std() > 0  # the tasks themselves vary a lot
 
     def test_is_deterministic(self):
         a = cmp_.per_task_scores(trials([(f"t{i}", float(i % 2), 1.0) for i in range(10)]))
@@ -101,7 +109,7 @@ class TestTables:
         per_task = self._two_runs()
         per_task["C"] = per_task["A"]
         out = cmp_.pairwise_table(per_task)
-        assert len(out) == 3          # AB, AC, BC
+        assert len(out) == 3  # AB, AC, BC
 
     def test_separates_is_false_when_the_interval_spans_zero(self):
         out = cmp_.pairwise_table(self._two_runs())
@@ -118,14 +126,28 @@ class TestTables:
 
     def test_headline_table_sorts_best_first(self):
         summaries = {
-            "worse": {"n_tasks": 2, "n_trials": 2, "strict_pass_at_1": 0.1,
-                      "strict_pass_at_1_ci": (0.0, 0.2), "mean_correctness_adj": 0.1,
-                      "mean_process_adj": 0.1, "error_rate": 0.0, "mean_cost_usd": 1.0,
-                      "mean_wall_time_sec": 1.0},
-            "better": {"n_tasks": 2, "n_trials": 2, "strict_pass_at_1": 0.9,
-                       "strict_pass_at_1_ci": (0.8, 1.0), "mean_correctness_adj": 0.9,
-                       "mean_process_adj": 0.9, "error_rate": 0.0, "mean_cost_usd": 1.0,
-                       "mean_wall_time_sec": 1.0},
+            "worse": {
+                "n_tasks": 2,
+                "n_trials": 2,
+                "strict_pass_at_1": 0.1,
+                "strict_pass_at_1_ci": (0.0, 0.2),
+                "mean_correctness_adj": 0.1,
+                "mean_process_adj": 0.1,
+                "error_rate": 0.0,
+                "mean_cost_usd": 1.0,
+                "mean_wall_time_sec": 1.0,
+            },
+            "better": {
+                "n_tasks": 2,
+                "n_trials": 2,
+                "strict_pass_at_1": 0.9,
+                "strict_pass_at_1_ci": (0.8, 1.0),
+                "mean_correctness_adj": 0.9,
+                "mean_process_adj": 0.9,
+                "error_rate": 0.0,
+                "mean_cost_usd": 1.0,
+                "mean_wall_time_sec": 1.0,
+            },
         }
         assert cmp_.headline_table(summaries)["model"].tolist() == ["better", "worse"]
 
@@ -135,7 +157,7 @@ class TestTables:
         out = cmp_.category_matrix(per_task, meta)
         assert out["category"].tolist() == ["x"]
         assert out.loc[0, "n_tasks"] == 2
-        assert out.loc[0, "A"] == 0.5          # t1 passes, t2 does not
+        assert out.loc[0, "A"] == 0.5  # t1 passes, t2 does not
 
     def test_category_matrix_is_empty_without_metadata(self):
         assert cmp_.category_matrix(self._two_runs(), pd.DataFrame()).empty
