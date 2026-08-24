@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import html as _html
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Sequence, Callable
 
 import pandas as pd
 
@@ -128,6 +128,15 @@ p { margin: 0 0 1rem; color: var(--ink); }
 .lede { color: var(--ink-2); font-size: 0.98rem; }
 
 .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 2rem; }
+.kpi .sub + .sub { margin-top: 0.15rem; }
+.unc {
+  font-size: 0.5em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-3);
+  margin-left: 0.35em;
+  white-space: nowrap;
+}
 .invocation {
   margin: 1.1rem 0 0.25rem;
   border: 1px solid var(--rule);
@@ -217,10 +226,13 @@ p { margin: 0 0 1rem; color: var(--ink); }
   border: 1px solid var(--figure-border);
   border-radius: 6px;
   padding: 0.75rem;
-  margin: 1.2rem 0 2rem;
+  margin: 1.2rem auto 2rem;
   overflow-x: auto;
 }
 .figure-card img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.figure-card.wide    { max-width: 100%; }
+.figure-card.medium  { max-width: 950px; }
+.figure-card.compact { max-width: 800px; }
 .figure-caption {
   font-size: 0.82rem;
   color: var(--ink-3);
@@ -287,20 +299,48 @@ def _b64_image(path: Path) -> str:
     return f"data:image/png;base64,{data}"
 
 
-def figure_card(path: Path | None, caption: str = "") -> str:
+def width_for(n_rows: int) -> str:
+    """How much page a categorical chart needs, from how many bars it has.
+
+    Assigned per figure by hand this was simply wrong: `by_category` was marked
+    "wide" on the assumption of a dozen categories and rendered a single bar
+    across the full page. Deriving it from the data means it stays right when
+    the task set grows or a grouping collapses.
+    """
+    if n_rows <= 6:
+        return "compact"
+    if n_rows <= 16:
+        return "medium"
+    return "wide"
+
+
+def figure_card(path: Path | None, caption: str = "", width: str = "medium") -> str:
+    """One chart plate. `width` is how much page it deserves, not how big the
+    PNG is: "wide" for figures with one item per task or per criterion, which
+    are unreadable when squeezed; "medium" for a handful of categories;
+    "compact" for square scatters, which gain nothing from extra width and
+    look overblown at full bleed.
+    """
     if path is None or not Path(path).exists():
         return ""
     img = _b64_image(path)
     cap = f'<div class="figure-caption">{_html.escape(caption)}</div>' if caption else ""
-    return f'<div class="figure-card"><img src="{img}" alt="{_html.escape(caption)}">{cap}</div>'
+    return f'<div class="figure-card {width}"><img src="{img}" alt="{_html.escape(caption)}">{cap}</div>'
 
 
-def kpi_tile(label: str, value: str, sub: str = "", status: str | None = None) -> str:
+def kpi_tile(label: str, value: str, sub: "str | Sequence[str]" = "", status: str | None = None,
+             uncertainty: str = "") -> str:
+    """One headline number. `sub` may be several strings, each rendered on its
+    own line -- the subtitle is HTML-escaped, so an entity like `&middot;`
+    written as a separator would appear literally rather than as a dot.
+    """
     cls = f" {status}" if status else ""
-    sub_html = f'<div class="sub">{_html.escape(sub)}</div>' if sub else ""
+    sub_lines = [sub] if isinstance(sub, str) else list(sub)
+    sub_html = "".join(f'<div class="sub">{_html.escape(s)}</div>' for s in sub_lines if s)
+    unc_html = f'<span class="unc">{_html.escape(uncertainty)}</span>' if uncertainty else ""
     return (
         f'<div class="kpi"><div class="label">{_html.escape(label)}</div>'
-        f'<div class="value{cls}">{_html.escape(value)}</div>{sub_html}</div>'
+        f'<div class="value{cls}">{_html.escape(value)}{unc_html}</div>{sub_html}</div>'
     )
 
 
@@ -450,18 +490,24 @@ def build_html_report(
     parts.append('<div class="kpi-grid">')
     parts.append(kpi_tile(
         "Strict pass@1", f"{overall['strict_pass_at_1']:.1%}",
-        f"correctness alone {overall['pass_rate_correctness']:.1%}",
+        (f"correctness alone {overall['pass_rate_correctness']:.1%}",
+         f"95%: CI {overall['strict_pass_at_1_ci'][0]:.1%}-{overall['strict_pass_at_1_ci'][1]:.1%}"),
         _kpi_status(overall['strict_pass_at_1'], 0.6, 0.3),
+        uncertainty=f"± {overall['strict_pass_at_1_hw']:.1%}",
     ))
     parts.append(kpi_tile(
         "Correctness (adj.)", f"{overall['mean_correctness_adj']:.1%}",
-        f"conditional {overall['mean_correctness_cond']:.1%} ± {overall['std_correctness_cond']:.2f}",
+        (f"conditional {overall['mean_correctness_cond']:.1%}",
+         f"95%: CI {overall['mean_correctness_adj_ci'][0]:.1%}-{overall['mean_correctness_adj_ci'][1]:.1%}"),
         _kpi_status(overall['mean_correctness_adj'], 0.8, 0.5),
+        uncertainty=f"± {overall['mean_correctness_adj_hw']:.1%}",
     ))
     parts.append(kpi_tile(
         "Process (adj.)", f"{overall['mean_process_adj']:.1%}",
-        f"conditional {overall['mean_process_cond']:.1%} ± {overall['std_process_cond']:.2f}",
+        (f"conditional {overall['mean_process_cond']:.1%}",
+         f"95%: CI {overall['mean_process_adj_ci'][0]:.1%}-{overall['mean_process_adj_ci'][1]:.1%}"),
         _kpi_status(overall['mean_process_adj'], 0.8, 0.5),
+        uncertainty=f"± {overall['mean_process_adj_hw']:.1%}",
     ))
     parts.append(kpi_tile(
         "Error rate", f"{overall['error_rate']:.1%}",
@@ -495,11 +541,14 @@ def build_html_report(
             parts.append(f"<li>{_html.escape(h)}</li>")
         parts.append("</ul></div>")
 
-    parts.append(figure_card(figures.get("consistency"), "Agreement across trials per task."))
+    parts.append(figure_card(figures.get("consistency"),
+                             "Agreement across trials per task.", width="compact"))
 
     # --- By category -------------------------------------------------------
     parts.append("<h2>By category</h2>")
-    parts.append(figure_card(figures.get("category"), "Mean reward by task category (macro-averaged per task)."))
+    parts.append(figure_card(figures.get("category"),
+                             "Mean reward by task category (macro-averaged per task).",
+                             width=width_for(len(category_summary))))
     if not category_summary.empty:
         d = category_summary.sort_values("mean_correctness_adj")
         parts.append(table_html(
@@ -515,7 +564,8 @@ def build_html_report(
 
     # --- By difficulty -------------------------------------------------------
     parts.append("<h2>By difficulty</h2>")
-    parts.append(figure_card(figures.get("difficulty"), "Mean reward by difficulty tier."))
+    parts.append(figure_card(figures.get("difficulty"), "Mean reward by difficulty tier.",
+                             width=width_for(len(difficulty_summary))))
     if not difficulty_summary.empty:
         parts.append(table_html(
             difficulty_summary,
@@ -531,7 +581,8 @@ def build_html_report(
     parts.append("<h2>Per-task results</h2>")
     parts.append(figure_card(figures.get("task_scores"),
                              "Per-task correctness, colored by difficulty; "
-                             "× marks tasks with at least one errored trial."))
+                             "× marks tasks with at least one errored trial.",
+                             width=width_for(len(task_summary))))
     d = task_summary.sort_values("mean_correctness_adj").copy()
     parts.append(table_html(
         d,
@@ -563,7 +614,8 @@ def build_html_report(
 
     # --- Reliability -----------------------------------------------------
     parts.append("<h2>Reliability / failure modes</h2>")
-    parts.append(figure_card(figures.get("reliability"), "Errored-trial breakdown by exception type."))
+    parts.append(figure_card(figures.get("reliability"),
+                             "Errored-trial breakdown by exception type.", width=width_for(len(reliability))))
     if reliability.empty:
         parts.append('<p class="prose">No errored trials in this dataset.</p>')
     else:
@@ -577,7 +629,8 @@ def build_html_report(
     # --- Correctness vs process --------------------------------------------
     parts.append("<h2>Correctness vs. process</h2>")
     parts.append(figure_card(figures.get("scatter"),
-                             "Correctness (programmatic) vs. process (LLM-judge), per completed trial."))
+                             "Correctness (programmatic) vs. process (LLM-judge), per completed trial.",
+                             width="compact"))
     r1 = correlations.get("correctness_vs_process")
     r2 = correlations.get("cost_vs_correctness")
     r3 = correlations.get("wall_time_vs_correctness")
@@ -590,7 +643,8 @@ def build_html_report(
     # --- Criteria breakdown -------------------------------------------------
     parts.append("<h2>Which checks fail most often</h2>")
     parts.append(figure_card(figures.get("criteria"),
-                             "Pass rate for built-in Reward Kit check kinds, comparable across tasks."))
+                             "Pass rate for built-in Reward Kit check kinds, comparable across tasks.",
+                             width=width_for(len(criteria_summary))))
     if not criteria_summary.empty:
         parts.append(table_html(
             criteria_summary,
@@ -615,18 +669,19 @@ def build_html_report(
 
     # --- Cost & efficiency ---------------------------------------------------
     parts.append("<h2>Cost &amp; efficiency</h2>")
-    parts.append(figure_card(figures.get("cost"), "Per-trial cost vs. wall time, colored by outcome."))
+    parts.append(figure_card(figures.get("cost"), "Per-trial cost vs. wall time, colored by outcome.", width="compact"))
 
     # --- Agent behavior --------------------------------------------------
     if traj_available:
         parts.append("<h2>Agent behavior (trajectory analysis)</h2>")
-        parts.append(figure_card(figures.get("tool_usage"), "Total tool calls across all analyzed trials."))
+        parts.append(figure_card(figures.get("tool_usage"),
+                                 "Total tool calls across all analyzed trials.", width="medium"))
         if tool_totals is not None and not tool_totals.empty:
             tt = tool_totals.rename("n_calls").reset_index().rename(columns={"index": "tool"})
             parts.append(table_html(
                 tt, columns=["tool", "n_calls"], headers=["Tool", "Calls"], kinds={"n_calls": "int"},
             ))
-        parts.append(figure_card(figures.get("steps_vs_score"), "Agent step count vs. outcome."))
+        parts.append(figure_card(figures.get("steps_vs_score"), "Agent step count vs. outcome.", width="compact"))
 
     # --- Footer ------------------------------------------------------------
     parts.append(

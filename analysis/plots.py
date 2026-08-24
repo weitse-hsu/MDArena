@@ -95,7 +95,7 @@ def _save(fig, output_dir: Path, filename: str) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / filename
     fig.tight_layout()
-    fig.savefig(path, dpi=170)
+    fig.savefig(path, dpi=600)
     plt.close(fig)
     return path
 
