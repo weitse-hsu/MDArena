@@ -28,6 +28,7 @@ from . import aggregate as agg
 from . import plots
 from . import task_meta as tm
 from . import trajectory as traj
+from .manifest import Run, load_manifest
 from .loader import (build_trials_dataframe, coverage_report, extract_criteria_rows,
                      find_trial_paths, select_trials)
 from .report import build_report
@@ -48,8 +49,11 @@ if sys.version_info < (3, 9):
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--jobs-root", action="append", required=True, dest="jobs_roots",
+    p.add_argument("--jobs-root", action="append", dest="jobs_roots",
                    help="Directory containing timestamped run dirs (e.g. .../jobs). Repeatable to pool runs.")
+    p.add_argument("--manifest", default=None,
+                   help="TOML file declaring [[run]] entries (label + jobs). Analyses each in turn, "
+                        "writing to <output-dir>/<label>/. Alternative to --jobs-root/--agent-label.")
     p.add_argument("--tasks-dir", required=True, help="Path to MDArena/tasks (for category/difficulty metadata).")
     p.add_argument("--trials", "-n", type=int, default=None,
                    help="Max attempts per task to include (earliest by start time). Default: all available.")
@@ -57,7 +61,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--output-dir", required=True, help="Where to write report.md, figures/, tables/.")
     p.add_argument("--no-trajectory", action="store_true", help="Skip parsing agent/trajectory.json (faster).")
     p.add_argument("--ks", default=None, help="Comma-separated k values for pass@k (default: 1..n_trials).")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if bool(args.manifest) == bool(args.jobs_roots):
+        p.error("give either --manifest or one or more --jobs-root, not both and not neither")
+    if args.manifest and args.agent_label:
+        p.error("--agent-label does not apply with --manifest; labels come from the manifest")
+    return args
 
 
 def _invocation() -> tuple[str, str]:
@@ -75,8 +84,13 @@ def _invocation() -> tuple[str, str]:
     return " ".join([prog] + [shlex.quote(a) for a in sys.argv[1:]]), str(Path.cwd())
 
 
-def run(args: argparse.Namespace) -> Path:
-    jobs_roots = [Path(r) for r in args.jobs_roots]
+def run(args: argparse.Namespace, target: Run | None = None) -> Path:
+    """Analyse one run. `target` comes from a manifest; without it, from flags."""
+    if target is None:
+        roots = [Path(r) for r in args.jobs_roots]
+        target = Run(label=args.agent_label or roots[0].parent.name, jobs_roots=roots, trials=args.trials)
+    jobs_roots = target.jobs_roots
+    n_trials_requested = target.trials if target.trials is not None else args.trials
     tasks_dir = Path(args.tasks_dir)
     output_dir = Path(args.output_dir)
     figures_dir = output_dir / "figures"
@@ -84,7 +98,7 @@ def run(args: argparse.Namespace) -> Path:
     figures_dir.mkdir(parents=True, exist_ok=True)
     tables_dir.mkdir(parents=True, exist_ok=True)
 
-    agent_label = args.agent_label or jobs_roots[0].parent.name
+    agent_label = target.label
 
     print(f"[1/6] Discovering trials under: {', '.join(str(r) for r in jobs_roots)}")
     trial_paths = find_trial_paths(jobs_roots)
@@ -96,11 +110,11 @@ def run(args: argparse.Namespace) -> Path:
         print("No finished trials found. Nothing to analyze yet.", file=sys.stderr)
         sys.exit(1)
 
-    coverage = coverage_report(all_trials_df, args.trials)
-    df = select_trials(all_trials_df, args.trials)
-    n_trials_used = args.trials or int(df.groupby("task_id")["attempt_index"].max().min())
+    coverage = coverage_report(all_trials_df, n_trials_requested)
+    df = select_trials(all_trials_df, n_trials_requested)
+    n_trials_used = n_trials_requested or int(df.groupby("task_id")["attempt_index"].max().min())
     print(f"      {len(df)} trials selected across {df['task_id'].nunique()} tasks "
-          f"(requested {args.trials or 'all'} trials/task)")
+          f"(requested {n_trials_requested or 'all'} trials/task)")
 
     print("[3/6] Loading task metadata (task.toml) and reward-details.json criteria")
     task_metadata = tm.load_task_metadata(tasks_dir)
@@ -172,7 +186,7 @@ def run(args: argparse.Namespace) -> Path:
         jobs_roots=[str(Path(r).resolve()) for r in jobs_roots],
         command=command,
         working_dir=working_dir,
-        n_trials_requested=args.trials,
+        n_trials_requested=n_trials_requested,
         coverage=coverage,
         overall=overall,
         category_summary=category_summary,
@@ -196,7 +210,7 @@ def run(args: argparse.Namespace) -> Path:
         jobs_roots=[str(Path(r).resolve()) for r in jobs_roots],
         command=command,
         working_dir=working_dir,
-        n_trials_requested=args.trials,
+        n_trials_requested=n_trials_requested,
         coverage=coverage,
         overall=overall,
         category_summary=category_summary,
@@ -236,7 +250,32 @@ def run(args: argparse.Namespace) -> Path:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
-    run(args)
+    if not args.manifest:
+        run(args)
+        return
+
+    try:
+        runs = load_manifest(args.manifest)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+
+    # Each run writes to its own subdirectory. Cross-run comparison is not done
+    # here -- every statistic is still computed one run at a time.
+    print(f"Manifest: {Path(args.manifest).resolve()}  ({len(runs)} runs)\n")
+    base = Path(args.output_dir)
+    written: list[tuple[str, Path]] = []
+    for i, target in enumerate(runs, 1):
+        print(f"=== [{i}/{len(runs)}] {target.label}")
+        sub = argparse.Namespace(**vars(args))
+        sub.output_dir = str(base / target.label)
+        run(sub, target)
+        written.append((target.label, base / target.label))
+
+    print("\nReports:")
+    for label, out in written:
+        print(f"- {label}")
+        print(f"  - Markdown: {(out / 'report.md').resolve()}")
+        print(f"  - HTML:     {(out / 'report.html').resolve()}")
 
 
 if __name__ == "__main__":

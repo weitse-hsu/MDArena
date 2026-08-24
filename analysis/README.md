@@ -27,6 +27,36 @@ Writes `report.md`, `report.html` (self-contained, figures inlined as base64),
 `figures/*.png` and `tables/*.csv`. Safe to re-run at any time, including while
 a sweep is still in flight - it always reads current state.
 
+### Several runs at once
+
+A run is not always one directory: an Opus 5 sweep batched around the
+subscription cap is four configs times three replicates. Declare the set in a
+manifest instead of retyping twelve `--jobs-root` flags, where missing one
+fails silently as a short task count:
+
+```toml
+# MDArena_eval/v2/runs.toml -- relative paths resolve against this file
+[[run]]
+label   = "gemini-3.5-flash"
+version = "v0.2"
+jobs    = ["Gemini/3.5-flash/jobs"]
+
+[[run]]
+label   = "claude-opus-5"
+jobs    = ["Claude_Code/Opus-5/jobs/batch1", "Claude_Code/Opus-5/jobs/batch2"]
+trials  = 3        # optional, overrides --trials for this run
+```
+
+```bash
+python -m analysis.cli --manifest ../MDArena_eval/v2/runs.toml \
+  --tasks-dir ./tasks --ks 1,2,3 --output-dir ../MDArena_eval/v2/analysis
+```
+
+Each run is analysed in turn into `<output-dir>/<label>/`. Statistics are still
+computed one run at a time -- head-to-head comparison across runs is the next
+piece of work. Commit the manifest: it is the provenance record saying which
+directories produced a given figure.
+
 Useful flags: `--jobs-root` takes the directory *containing* timestamped run dirs
 (e.g. `.../jobs`, not `.../jobs/2026-08-22__22-20-04`) and repeats, to pool a
 run split across several of them; `--trials/-n` caps attempts per task (earliest first, tasks with
@@ -45,6 +75,7 @@ task_meta  trajectory
 
 | Module | Lines | Role |
 |---|---|---|
+| `manifest.py` | 101 | Parse a run manifest into labelled sets of jobs roots |
 | `loader.py` | 277 | Find trial directories, parse each into flat records, build the trials and criteria frames, and select the first N attempts per task |
 | `task_meta.py` | 56 | Read `task.toml` for category, difficulty, task type |
 | `trajectory.py` | 97 | Summarise `agent/trajectory.json` into step and tool-use counts |
@@ -79,12 +110,9 @@ task_meta  trajectory
 
 ## Planned work
 
-- **Multi-model comparison.** Today one `--agent-label` per invocation. The
-  paper needs head-to-head tables and figures, which means a model column
-  carried through the aggregates.
-- **A run manifest.** A TOML file mapping each model to its job directories, so
-  a run split across batches is declared once and recorded, instead of being
-  retyped as repeated `--jobs-root` flags.
+- **Multi-model comparison.** `--manifest` analyses several runs, but each in
+  isolation. The paper needs head-to-head tables and figures, which means a
+  model column carried through the aggregates.
 - **`metrics.csv`.** pass@k, pass^k and means per model, with paired bootstrap
   confidence intervals over tasks. With 50 tasks and n=3, unpaired error bars
   hide every real difference.
