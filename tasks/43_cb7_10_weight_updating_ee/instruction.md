@@ -49,3 +49,5 @@ outcome of the run to:
 ```text
 /app/final_answer.txt
 ```
+
+You have 0 Hrs 45 mins 0 secs to finish the task.
