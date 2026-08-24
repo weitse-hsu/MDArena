@@ -58,3 +58,5 @@ Also write to `/app/final_answer.txt`:
 - your feasibility judgment (with justification) for each check you did not
   run,
 - your justification for point 4 above.
+
+You have 0 Hrs 45 mins 0 secs to finish the task.

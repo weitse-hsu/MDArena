@@ -36,3 +36,5 @@ Also write a concise human-readable summary of what you did to:
 ```text
 /app/final_answer.txt
 ```
+
+You have 0 Hrs 15 mins 0 secs to finish the task.

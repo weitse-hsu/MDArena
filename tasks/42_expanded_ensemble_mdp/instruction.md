@@ -26,3 +26,5 @@ Also write a concise, human-readable summary of what you changed and why to:
 ```text
 /app/final_answer.txt
 ```
+
+You have 0 Hrs 10 mins 0 secs to finish the task.
