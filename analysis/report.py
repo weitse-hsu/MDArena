@@ -49,6 +49,10 @@ def build_report(
     working_dir: str,
     n_trials_requested: int | None,
     coverage: pd.DataFrame,
+    metrics: pd.DataFrame,
+    variance: dict[str, float],
+    cost_eff: dict[str, float],
+    quadrants: pd.DataFrame,
     overall: dict[str, Any],
     category_summary: pd.DataFrame,
     difficulty_summary: pd.DataFrame,
@@ -130,6 +134,25 @@ def build_report(
     lines.append(f"| Mean wall time / trial | {overall['mean_wall_time_sec']/60:.1f} min |")
     lines.append(f"| Total input tokens | {overall['total_input_tokens']:,.0f} |")
     lines.append(f"| Total output tokens | {overall['total_output_tokens']:,.0f} |")
+    lines.append("")
+
+    lines.append("## Metrics")
+    lines.append("")
+    lines.append("Macro-averaged over tasks, with task-clustered 95% intervals. `pass@k` is "
+                 "at-least-one-of-k; `pass^k` is all-of-k, the reliability twin.")
+    lines.append("")
+    lines.append(_df_to_md(metrics, float_cols=["value", "ci_low", "ci_high"]))
+    lines.append("")
+    lines.append(f"- Variance between tasks: {variance['between_task']:.4f}; "
+                 f"within task (run to run): {variance['within_task']:.4f}; "
+                 f"ICC {variance['icc']:.2f}.")
+    lines.append("  More replicates only attack the within-task share; the interval on a "
+                 "headline rate is set by the number of tasks.")
+    lines.append(f"- Cost per strict success: ${cost_eff['cost_per_success']:.2f} "
+                 f"(${cost_eff['total_cost_per_success']:.2f} counting failed trials); "
+                 f"{cost_eff['share_wasted']:.0%} of spend bought no passing trial.")
+    lines.append("")
+    lines.append(_df_to_md(quadrants, pct_cols=["share"]))
     lines.append("")
 
     if highlights:
