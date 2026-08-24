@@ -701,7 +701,5 @@ def test_a_custom_judge_is_not_asked_about_claude_credentials(tmp_path: Path, ca
         "claude_auth_summary",
         lambda billing: (_ for _ in ()).throw(AssertionError("must not probe claude auth for a custom judge")),
     )
-    verify_submission.run_review_pass(
-        [one_trial(tmp_path)], model="m", threshold=1.0, command=["judge.py"]
-    )
+    verify_submission.run_review_pass([one_trial(tmp_path)], model="m", threshold=1.0, command=["judge.py"])
     assert "Billing:" not in capsys.readouterr().out

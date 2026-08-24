@@ -5,3 +5,10 @@ pytest>=7.0
 pytest-cov
 ruff
 tomli; python_version < "3.11"
+
+# The analysis package (`analysis/`, `mdarena analyze`). The task-authoring
+# scripts stay standard-library only; these are needed to run its tests.
+pandas
+numpy
+matplotlib
+tabulate

@@ -29,12 +29,8 @@ import check_verifier_imports as cvi
 import pytest
 
 
-def completed(
-    returncode: int, stderr: str = "", stdout: str = ""
-) -> subprocess.CompletedProcess[str]:
-    return subprocess.CompletedProcess(
-        args=["uvx"], returncode=returncode, stdout=stdout, stderr=stderr
-    )
+def completed(returncode: int, stderr: str = "", stdout: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess(args=["uvx"], returncode=returncode, stdout=stdout, stderr=stderr)
 
 
 def make_task(root: Path, test_sh: str | None, *, checks: bool = True) -> Path:
@@ -122,9 +118,7 @@ def test_a_failure_that_survives_no_cache_is_reported(tmp_path: Path, monkeypatc
 def test_a_task_without_checks_py_is_skipped(tmp_path: Path, monkeypatch) -> None:
     """Nothing to import is not a failure - `validate_tasks` owns that error."""
     task = make_task(tmp_path, "uvx rewardkit /tests", checks=False)
-    monkeypatch.setattr(
-        cvi, "_import_attempt", lambda *a, **k: pytest.fail("should not have run")
-    )
+    monkeypatch.setattr(cvi, "_import_attempt", lambda *a, **k: pytest.fail("should not have run"))
     assert cvi._check_task(task) is None
 
 
@@ -135,9 +129,7 @@ def test_a_task_without_checks_py_is_skipped(tmp_path: Path, monkeypatch) -> Non
 
 def test_diagnostics_are_skipped_when_no_module_name_is_in_the_error(tmp_path: Path, monkeypatch) -> None:
     """Without a module to probe there is nothing to dump, and no uvx run to pay for."""
-    monkeypatch.setattr(
-        cvi, "_uvx_python", lambda *a, **k: pytest.fail("should not have probed")
-    )
+    monkeypatch.setattr(cvi, "_uvx_python", lambda *a, **k: pytest.fail("should not have probed"))
     assert cvi._diagnostics(tmp_path, "SyntaxError: invalid syntax") == ""
 
 
