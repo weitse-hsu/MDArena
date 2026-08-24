@@ -51,26 +51,20 @@ def test_every_line_of_the_instruction_block_is_one_harbor_strips() -> None:
 def test_the_six_line_block_is_not_safe_for_an_instruction() -> None:
     """Pins why `instruction.md` needs its own block rather than the usual one."""
     unstripped = [
-        line
-        for line in formatted(add_canaries.BLOCK).splitlines()
-        if not HARBOR_CANARY_LINE.match(line.strip())
+        line for line in formatted(add_canaries.BLOCK).splitlines() if not HARBOR_CANARY_LINE.match(line.strip())
     ]
     assert unstripped, "if this passes, INSTRUCTION_BLOCK is no longer needed"
 
 
 def test_harbor_itself_strips_the_instruction_block() -> None:
     """The same claim, against the real function rather than a copy of its regex."""
-    task = pytest.importorskip(
-        "harbor.models.task.task", reason="harbor is not a test dependency"
-    )
+    task = pytest.importorskip("harbor.models.task.task", reason="harbor is not a test dependency")
     body = "# Do the thing\n\nSome instruction text.\n"
     assert task.strip_canary(formatted(add_canaries.INSTRUCTION_BLOCK) + body) == body
 
 
 def test_every_real_instruction_keeps_its_text_after_stripping() -> None:
-    task = pytest.importorskip(
-        "harbor.models.task.task", reason="harbor is not a test dependency"
-    )
+    task = pytest.importorskip("harbor.models.task.task", reason="harbor is not a test dependency")
     for path in sorted((ROOT / "tasks").glob("*/instruction.md")):
         text = path.read_text(encoding="utf-8")
         assert add_canaries.is_marked(text), path

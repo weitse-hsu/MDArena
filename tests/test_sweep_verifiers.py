@@ -23,9 +23,7 @@ def make_task(root: Path, name: str, *, test_sh: str | None = None, toml: str | 
     """A task directory with the files sweep_verifiers actually reads."""
     task = root / name
     (task / "tests").mkdir(parents=True)
-    (task / "task.toml").write_text(
-        toml if toml is not None else '[verifier]\ntimeout_sec = 900.0\n'
-    )
+    (task / "task.toml").write_text(toml if toml is not None else "[verifier]\ntimeout_sec = 900.0\n")
     if test_sh is not None:
         (task / "tests" / "test.sh").write_text(test_sh)
     return task
@@ -33,11 +31,7 @@ def make_task(root: Path, name: str, *, test_sh: str | None = None, toml: str | 
 
 def boilerplate(extras: str = "") -> str:
     """The uvx line every task's test.sh carries, optionally with --with flags."""
-    return (
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n\n"
-        f"uvx --from 'harbor-rewardkit==0.1.*' {extras}rewardkit /tests\n"
-    )
+    return f"#!/usr/bin/env bash\nset -euo pipefail\n\nuvx --from 'harbor-rewardkit==0.1.*' {extras}rewardkit /tests\n"
 
 
 def write_rewards(out: Path, score: float, criteria: list[dict]) -> None:
@@ -114,10 +108,8 @@ def test_verifier_extras_reads_bare_quoted_and_repeated_flags(tmp_path: Path) ->
 
 
 def test_verifier_extras_ignores_lines_that_are_not_the_uvx_call(tmp_path: Path) -> None:
-    script = (
-        "# uvx --with numpy would be wrong to pick up from a comment\n"
-        "echo 'rewardkit runs below'\n"
-        + boilerplate("--with pandas ")
+    script = "# uvx --with numpy would be wrong to pick up from a comment\necho 'rewardkit runs below'\n" + boilerplate(
+        "--with pandas "
     )
     task = make_task(tmp_path, "t", test_sh=script)
     assert sweep_verifiers.verifier_extras(task) == ["pandas"]
@@ -237,19 +229,27 @@ def test_read_scores_reports_none_when_no_reward_json_was_written(tmp_path: Path
 
 
 def test_read_scores_returns_zero_and_no_criteria_for_a_clean_nop(tmp_path: Path) -> None:
-    write_rewards(tmp_path, 0.0, [
-        {"name": "file_exists:outputs/a.csv", "value": 0.0, "weight": 0.0},
-        {"name": "answer_matches_reference", "value": 0.0, "weight": 1.0},
-    ])
+    write_rewards(
+        tmp_path,
+        0.0,
+        [
+            {"name": "file_exists:outputs/a.csv", "value": 0.0, "weight": 0.0},
+            {"name": "answer_matches_reference", "value": 0.0, "weight": 1.0},
+        ],
+    )
     assert sweep_verifiers.read_scores(tmp_path) == (0.0, {}, {})
 
 
 def test_read_scores_separates_raw_value_from_weighted_contribution(tmp_path: Path) -> None:
-    write_rewards(tmp_path, 0.5, [
-        {"name": "file_not_exists:outputs/traj.xtc", "value": 1.0, "weight": 1.0},
-        {"name": "file_exists:final_answer.txt", "value": 1.0, "weight": 0.0},
-        {"name": "partial", "value": 0.25, "weight": 2.0},
-    ])
+    write_rewards(
+        tmp_path,
+        0.5,
+        [
+            {"name": "file_not_exists:outputs/traj.xtc", "value": 1.0, "weight": 1.0},
+            {"name": "file_exists:final_answer.txt", "value": 1.0, "weight": 0.0},
+            {"name": "partial", "value": 0.25, "weight": 2.0},
+        ],
+    )
     score, raw, weighted = sweep_verifiers.read_scores(tmp_path)
     assert score == 0.5
     assert raw == {"file_not_exists:outputs/traj.xtc": 1.0, "file_exists:final_answer.txt": 1.0, "partial": 0.25}
@@ -276,11 +276,15 @@ def test_read_scores_survives_a_malformed_details_file(tmp_path: Path) -> None:
 
 
 def test_read_scores_skips_criteria_with_unusable_values(tmp_path: Path) -> None:
-    write_rewards(tmp_path, 0.0, [
-        {"name": "missing_value", "weight": 1.0},
-        {"name": "text_value", "value": "n/a", "weight": 1.0},
-        {"name": "real", "value": 1.0, "weight": 1.0},
-    ])
+    write_rewards(
+        tmp_path,
+        0.0,
+        [
+            {"name": "missing_value", "weight": 1.0},
+            {"name": "text_value", "value": "n/a", "weight": 1.0},
+            {"name": "real", "value": 1.0, "weight": 1.0},
+        ],
+    )
     _, raw, _ = sweep_verifiers.read_scores(tmp_path)
     assert raw == {"real": 1.0}
 
@@ -331,8 +335,7 @@ def test_report_flags_the_opposite_direction_in_oracle_mode(capsys) -> None:
 def test_timed_sweep_stamps_every_return_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """sweep_task returns from eight places; the timer wraps it rather than
     living at each one, so an early return is timed too."""
-    monkeypatch.setattr(sweep_verifiers, "sweep_task",
-                        lambda *a, **k: Result("t", "no-solution"))
+    monkeypatch.setattr(sweep_verifiers, "sweep_task", lambda *a, **k: Result("t", "no-solution"))
     result = sweep_verifiers.timed_sweep(tmp_path, tmp_path, False, "oracle")
     assert result.seconds >= 0.0
     assert result.status == "no-solution"
@@ -354,7 +357,7 @@ def test_report_ranks_by_wall_clock_and_omits_unrun_tasks(capsys) -> None:
 
 
 def test_report_does_not_count_a_missing_solution_as_a_failure(capsys) -> None:
-    """"Cannot be checked" and "is broken" call for different work, so they are
+    """ "Cannot be checked" and "is broken" call for different work, so they are
     counted apart and the exit code stays clean."""
     results = [Result("has_one", "ok", score=1.0), Result("has_none", "no-solution")]
     assert sweep_verifiers.report(results, "oracle") == 0
@@ -404,9 +407,7 @@ def test_verifier_python_reads_the_pinned_interpreter(tmp_path: Path) -> None:
 def test_verifier_python_is_none_when_unpinned(tmp_path: Path) -> None:
     task = tmp_path / "01_x"
     (task / "tests").mkdir(parents=True)
-    (task / "tests" / "test.sh").write_text(
-        "uvx --from 'harbor-rewardkit==0.1.*' rewardkit /tests\n"
-    )
+    (task / "tests" / "test.sh").write_text("uvx --from 'harbor-rewardkit==0.1.*' rewardkit /tests\n")
     assert sweep_verifiers.verifier_python(task) is None
 
 
@@ -472,9 +473,7 @@ def test_the_same_task_is_swept_normally_in_nop_mode(tmp_path: Path, stub_docker
 
 def test_a_build_failure_never_reaches_the_container(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(sweep_verifiers, "build_image", lambda *a: (False, "step 3/7 failed"))
-    monkeypatch.setattr(
-        sweep_verifiers, "run_in_container", lambda *a: pytest.fail("should not have run")
-    )
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", lambda *a: pytest.fail("should not have run"))
     result = sweep_verifiers.sweep_task(_task(tmp_path, solution=True), tmp_path, False, "oracle")
     assert result.status == "build-failed"
     assert "step 3/7 failed" in result.detail

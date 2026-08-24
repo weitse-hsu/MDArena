@@ -161,3 +161,102 @@ class TestTables:
 
     def test_category_matrix_is_empty_without_metadata(self):
         assert cmp_.category_matrix(self._two_runs(), pd.DataFrame()).empty
+
+
+def criteria(rows: list[tuple[str, str, str, float]]) -> pd.DataFrame:
+    """(task_id, reward_kind, criterion_name, value) as a criteria frame."""
+    return pd.DataFrame(
+        [
+            {
+                "task_id": t,
+                "reward_kind": k,
+                "criterion_name": n,
+                "numeric_value": v,
+                "trial_name": f"{t}__x{i}",
+                "attempt_index": 1,
+            }
+            for i, (t, k, n, v) in enumerate(rows)
+        ]
+    )
+
+
+class TestHeadroom:
+    def _runs(self, a_scores, b_scores):
+        a = pd.DataFrame({"strict": a_scores}, index=[f"t{i}" for i in range(len(a_scores))])
+        b = pd.DataFrame({"strict": b_scores}, index=[f"t{i}" for i in range(len(b_scores))])
+        return {"A": a, "B": b}
+
+    def test_bands_a_task_by_whether_every_model_solves_it(self):
+        out = cmp_.headroom(self._runs([1.0, 0.0, 0.5], [1.0, 0.0, 1.0])).set_index("task_id")
+        assert out.loc["t0", "band"] == "solved by all"
+        assert out.loc["t1", "band"] == "solved by none"
+        assert out.loc["t2", "band"] == "discriminating"
+
+    def test_a_partial_pass_is_discriminating_not_solved(self):
+        """0.67 means the model failed it once; that is not a solved task."""
+        out = cmp_.headroom(self._runs([2 / 3], [1.0])).set_index("task_id")
+        assert out.loc["t0", "band"] == "discriminating"
+
+    def test_summary_counts_and_shares_add_up(self):
+        head = cmp_.headroom(self._runs([1.0, 0.0, 0.5], [1.0, 0.0, 1.0]))
+        s = cmp_.headroom_summary(head)
+        assert s["n_tasks"].sum() == 3
+        assert s["share"].sum() == pytest.approx(1.0)
+        assert s["band"].tolist() == ["solved by all", "discriminating", "solved by none"]
+
+    def test_empty_input_is_empty_output(self):
+        assert cmp_.headroom({}).empty
+        assert cmp_.headroom_summary(pd.DataFrame()).empty
+
+    def test_a_single_run_still_bands(self):
+        """With one model, saturated and unsolved are still meaningful."""
+        one = {"A": pd.DataFrame({"strict": [1.0, 0.0]}, index=["t0", "t1"])}
+        bands = cmp_.headroom(one).set_index("task_id")["band"]
+        assert bands["t0"] == "solved by all" and bands["t1"] == "solved by none"
+
+
+class TestCriterionInformation:
+    def test_flags_a_check_nothing_ever_fails(self):
+        c = criteria([("t1", "correctness", "always_passes", 1.0)] * 3)
+        out = cmp_.criterion_information({"A": c}).iloc[0]
+        assert out["never_fails"] and not out["never_passes"]
+
+    def test_flags_a_check_nothing_ever_passes(self):
+        c = criteria([("t1", "correctness", "always_fails", 0.0)] * 3)
+        out = cmp_.criterion_information({"A": c}).iloc[0]
+        assert out["never_passes"] and not out["never_fails"]
+
+    def test_spread_is_the_gap_between_best_and_worst_model(self):
+        a = criteria([("t1", "correctness", "check", 1.0)] * 3)
+        b = criteria([("t1", "correctness", "check", 0.0)] * 3)
+        out = cmp_.criterion_information({"A": a, "B": b}).iloc[0]
+        assert out["spread"] == 1.0
+        assert out["pass_rate"] == 0.5
+
+    def test_no_spread_when_the_models_agree(self):
+        c = criteria([("t1", "correctness", "check", 1.0)] * 3)
+        out = cmp_.criterion_information({"A": c, "B": c.copy()}).iloc[0]
+        assert out["spread"] == 0.0
+
+    def test_rarely_observed_criteria_are_dropped(self):
+        """One observation cannot establish a pass rate."""
+        c = criteria([("t1", "correctness", "seen_once", 1.0)])
+        assert cmp_.criterion_information({"A": c}, min_observations=3).empty
+
+    def test_sorted_by_spread_so_the_useful_checks_come_first(self):
+        a = criteria([("t1", "correctness", "flat", 1.0)] * 3 + [("t1", "correctness", "varies", 1.0)] * 3)
+        b = criteria([("t1", "correctness", "flat", 1.0)] * 3 + [("t1", "correctness", "varies", 0.0)] * 3)
+        out = cmp_.criterion_information({"A": a, "B": b})
+        assert out.iloc[0]["criterion_name"] == "varies"
+
+    def test_summary_partitions_the_criteria(self):
+        a = criteria([("t1", "correctness", "flat", 1.0)] * 3 + [("t1", "process", "dead", 0.0)] * 3)
+        info = cmp_.criterion_information({"A": a})
+        s = cmp_.criterion_summary(info).set_index("reward_kind")
+        assert s.loc["correctness", "never_fails"] == 1
+        assert s.loc["process", "never_passes"] == 1
+        assert s.loc["correctness", "informative"] == 0
+
+    def test_empty_criteria_give_empty_tables(self):
+        assert cmp_.criterion_information({"A": pd.DataFrame()}).empty
+        assert cmp_.criterion_summary(pd.DataFrame()).empty

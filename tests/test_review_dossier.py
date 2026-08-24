@@ -268,7 +268,8 @@ def test_expected_outputs_absent(tmp_path: Path) -> None:
 
 def test_expected_outputs_present_and_referenced(tmp_path: Path) -> None:
     task = make_expected(
-        tmp_path, {"rmsd.csv": "a,b\n"},
+        tmp_path,
+        {"rmsd.csv": "a,b\n"},
         "REF = '/tests/correctness/expected_outputs/rmsd.csv'\n",
     )
     assert dossier.expected_outputs(task) == (["expected_outputs/rmsd.csv"], True)

@@ -181,6 +181,22 @@ class TestManifestRun:
         assert (pw["mean_diff"] == 0).all()
         assert not pw["separates"].any()
 
+    def test_headroom_and_criterion_tables_are_written(self, tree, tmp_path):
+        import pandas as pd
+
+        jobs, tasks = tree
+        m = tmp_path / "runs.toml"
+        m.write_text(f'[[run]]\nlabel = "A"\njobs = ["{jobs}"]\n[[run]]\nlabel = "B"\njobs = ["{jobs}"]\n')
+        out = tmp_path / "out"
+        cli.main(["--manifest", str(m), "--tasks-dir", str(tasks), "--output-dir", str(out), "--no-trajectory"])
+        summary = pd.read_csv(out / "tables" / "headroom_summary.csv").set_index("band")
+        # alpha passes every attempt, beta fails every attempt: nothing discriminates.
+        assert summary.loc["solved by all", "n_tasks"] == 1
+        assert summary.loc["solved by none", "n_tasks"] == 1
+        assert summary.loc["discriminating", "n_tasks"] == 0
+        assert (out / "tables" / "criterion_information.csv").is_file()
+        assert "Benchmark headroom" in (out / "comparison.md").read_text()
+
     def test_one_run_writes_no_comparison(self, tree, tmp_path):
         jobs, tasks = tree
         m = tmp_path / "runs.toml"

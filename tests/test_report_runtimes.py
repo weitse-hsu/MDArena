@@ -31,9 +31,7 @@ def write_trial(
     if stamps is not None or trajectory is not None:
         agent = trial / "agent"
         agent.mkdir(parents=True)
-        body = trajectory if trajectory is not None else ",".join(
-            f'{{"timestamp": "{s}"}}' for s in (stamps or [])
-        )
+        body = trajectory if trajectory is not None else ",".join(f'{{"timestamp": "{s}"}}' for s in (stamps or []))
         (agent / "trajectory.json").write_text(f"[{body}]")
     else:
         trial.mkdir(parents=True)
@@ -60,11 +58,15 @@ def test_configured_limits_reads_the_agent_timeout(tmp_path: Path) -> None:
 
 def test_configured_limits_ignores_other_sections_timeouts(tmp_path: Path) -> None:
     """The file has three timeout_sec-shaped keys; only the agent's is the limit."""
-    write_task(tmp_path, "31_traj_ana_na_conductance_6nq0", (
-        "[verifier]\ntimeout_sec = 900.0\n\n"
-        "[agent]\ntimeout_sec = 4500.0\n\n"
-        "[environment]\nbuild_timeout_sec = 3600.0\ncpus = 2\n"
-    ))
+    write_task(
+        tmp_path,
+        "31_traj_ana_na_conductance_6nq0",
+        (
+            "[verifier]\ntimeout_sec = 900.0\n\n"
+            "[agent]\ntimeout_sec = 4500.0\n\n"
+            "[environment]\nbuild_timeout_sec = 3600.0\ncpus = 2\n"
+        ),
+    )
     limits = report_runtimes.configured_limits(tmp_path)
     assert limits == {"31_traj_ana_na_conductance_6nq0": 4500.0}
 
@@ -134,9 +136,16 @@ def test_trial_dirs_ignores_the_dated_parent_directory(tmp_path: Path) -> None:
 
 
 def test_agent_seconds_spans_first_to_last_timestamp(tmp_path: Path) -> None:
-    trial = write_trial(tmp_path, "03_a", "j1", stamps=[
-        "2026-08-01T00:00:00", "2026-08-01T00:01:00", "2026-08-01T00:02:30",
-    ])
+    trial = write_trial(
+        tmp_path,
+        "03_a",
+        "j1",
+        stamps=[
+            "2026-08-01T00:00:00",
+            "2026-08-01T00:01:00",
+            "2026-08-01T00:02:30",
+        ],
+    )
     assert report_runtimes.agent_seconds(trial) == 150.0
 
 
@@ -158,15 +167,19 @@ def test_agent_seconds_is_none_with_fewer_than_two_stamps(tmp_path: Path) -> Non
 
 
 def test_agent_seconds_is_none_on_unparseable_stamps(tmp_path: Path) -> None:
-    trial = write_trial(tmp_path, "03_a", "j1", trajectory='{"timestamp": "not-a-date-at-all-x"}, '
-                                                          '{"timestamp": "also-not-a-date-xxx"}')
+    trial = write_trial(
+        tmp_path, "03_a", "j1", trajectory='{"timestamp": "not-a-date-at-all-x"}, {"timestamp": "also-not-a-date-xxx"}'
+    )
     assert report_runtimes.agent_seconds(trial) is None
 
 
 def test_agent_seconds_reads_the_other_timestamp_field_names(tmp_path: Path) -> None:
-    trial = write_trial(tmp_path, "03_a", "j1",
-                        trajectory='{"started_at": "2026-08-01T00:00:00"}, '
-                                   '{"created_at": "2026-08-01T00:00:20"}')
+    trial = write_trial(
+        tmp_path,
+        "03_a",
+        "j1",
+        trajectory='{"started_at": "2026-08-01T00:00:00"}, {"created_at": "2026-08-01T00:00:20"}',
+    )
     assert report_runtimes.agent_seconds(trial) == 20.0
 
 
@@ -204,8 +217,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def test_main_reports_a_completed_run_against_its_limit(tmp_path: Path, repo: Path, capsys) -> None:
-    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1",
-                stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:50"])
+    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1", stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:50"])
     assert report_runtimes.main([str(tmp_path / "jobs"), "--repo", str(repo)]) == 0
     out = capsys.readouterr().out
     # 50 s of a 100 s limit.
@@ -224,8 +236,7 @@ def test_main_keeps_a_task_whose_only_trials_were_killed(tmp_path: Path, repo: P
 
 
 def test_main_omits_tasks_with_no_trials_at_all(tmp_path: Path, repo: Path, capsys) -> None:
-    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1",
-                stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:10"])
+    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1", stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:10"])
     report_runtimes.main([str(tmp_path / "jobs"), "--repo", str(repo)])
     assert "04_traj_ana_dist" not in capsys.readouterr().out
 
@@ -233,8 +244,7 @@ def test_main_omits_tasks_with_no_trials_at_all(tmp_path: Path, repo: Path, caps
 def test_main_warns_that_used_understates_when_runs_were_killed(tmp_path: Path, repo: Path, capsys) -> None:
     """A low 'used' next to a nonzero 'killed' is the trap this script is meant
     to stop someone walking into, so the caveat must be printed, not implied."""
-    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1",
-                stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:05"])
+    write_trial(tmp_path / "jobs", "03_id_bp_resid", "j1", stamps=["2026-08-01T00:00:00", "2026-08-01T00:00:05"])
     write_trial(tmp_path / "jobs", "03_id_bp_resid", "j2", exception="AgentTimeoutError")
     report_runtimes.main([str(tmp_path / "jobs"), "--repo", str(repo)])
     out = capsys.readouterr().out

@@ -68,11 +68,14 @@ def test_a_regex_that_only_looks_trivial_counts_as_substantive() -> None:
 
 
 def test_records_each_registration_with_its_target_and_pattern(tmp_path: Path) -> None:
-    task = make_checks(tmp_path, (
-        "import rewardkit as rk\n"
-        "rk.file_exists('outputs/a.gro')\n"
-        "rk.file_contains_regex('final_answer.txt', r'\\S')\n"
-    ))
+    task = make_checks(
+        tmp_path,
+        (
+            "import rewardkit as rk\n"
+            "rk.file_exists('outputs/a.gro')\n"
+            "rk.file_contains_regex('final_answer.txt', r'\\S')\n"
+        ),
+    )
     result = scan.scan_task(task)
     assert result.error is None
     assert [(r.kind, r.target, r.pattern) for r in result.registrations] == [
@@ -83,11 +86,9 @@ def test_records_each_registration_with_its_target_and_pattern(tmp_path: Path) -
 
 def test_unrolls_loops_which_is_the_reason_this_imports_rather_than_parses(tmp_path: Path) -> None:
     """An AST walk sees one call here; rewardkit registers ten."""
-    task = make_checks(tmp_path, (
-        "import rewardkit as rk\n"
-        "for i in range(10):\n"
-        "    rk.file_exists(f'outputs/edge_{i}.json')\n"
-    ))
+    task = make_checks(
+        tmp_path, ("import rewardkit as rk\nfor i in range(10):\n    rk.file_exists(f'outputs/edge_{i}.json')\n")
+    )
     result = scan.scan_task(task)
     assert len(result.registrations) == 10
     assert result.fraction == 1.0
@@ -95,14 +96,17 @@ def test_unrolls_loops_which_is_the_reason_this_imports_rather_than_parses(tmp_p
 
 def test_explicit_weights_are_honoured(tmp_path: Path) -> None:
     """weight=0.0 is how a task keeps a check for diagnostics without scoring it."""
-    task = make_checks(tmp_path, (
-        "import rewardkit as rk\n"
-        "from rewardkit import criterion\n"
-        "rk.file_exists('outputs/a.gro', weight=0.0)\n"
-        "@criterion\n"
-        "def real_check(_w):\n"
-        "    return True\n"
-    ))
+    task = make_checks(
+        tmp_path,
+        (
+            "import rewardkit as rk\n"
+            "from rewardkit import criterion\n"
+            "rk.file_exists('outputs/a.gro', weight=0.0)\n"
+            "@criterion\n"
+            "def real_check(_w):\n"
+            "    return True\n"
+        ),
+    )
     result = scan.scan_task(task)
     assert result.weight("participation") == 0.0
     assert result.weight("substantive") == 1.0
@@ -111,13 +115,16 @@ def test_explicit_weights_are_honoured(tmp_path: Path) -> None:
 
 def test_criterion_decorator_returns_the_function(tmp_path: Path) -> None:
     """checks.py may reference a decorated function afterwards; swallowing it breaks import."""
-    task = make_checks(tmp_path, (
-        "from rewardkit import criterion\n"
-        "@criterion\n"
-        "def a(_w):\n"
-        "    return True\n"
-        "assert callable(a), 'decorator did not return the function'\n"
-    ))
+    task = make_checks(
+        tmp_path,
+        (
+            "from rewardkit import criterion\n"
+            "@criterion\n"
+            "def a(_w):\n"
+            "    return True\n"
+            "assert callable(a), 'decorator did not return the function'\n"
+        ),
+    )
     result = scan.scan_task(task)
     assert result.error is None
     assert [r.target for r in result.registrations] == ["a"]
@@ -125,13 +132,16 @@ def test_criterion_decorator_returns_the_function(tmp_path: Path) -> None:
 
 def test_scientific_imports_are_stubbed(tmp_path: Path) -> None:
     """No container and no installed packages - the module body only registers."""
-    task = make_checks(tmp_path, (
-        "import numpy as np\n"
-        "import MDAnalysis as mda\n"
-        "from MDAnalysis.lib.distances import distance_array\n"
-        "import rewardkit as rk\n"
-        "rk.file_exists('outputs/a.gro')\n"
-    ))
+    task = make_checks(
+        tmp_path,
+        (
+            "import numpy as np\n"
+            "import MDAnalysis as mda\n"
+            "from MDAnalysis.lib.distances import distance_array\n"
+            "import rewardkit as rk\n"
+            "rk.file_exists('outputs/a.gro')\n"
+        ),
+    )
     assert scan.scan_task(task).error is None
 
 
@@ -236,8 +246,7 @@ def test_no_task_awards_any_score_for_file_creation() -> None:
     presence check reintroduces the defect, and this names it.
     """
     weighted = {
-        s.task: [r.describe() for r in s.registrations
-                 if r.klass in ("participation", "weak") and r.weight > 0]
+        s.task: [r.describe() for r in s.registrations if r.klass in ("participation", "weak") and r.weight > 0]
         for s in (scan.scan_task(t) for t in scan.task_dirs())
     }
     assert {task: found for task, found in weighted.items() if found} == {}
@@ -267,8 +276,9 @@ def test_no_task_awards_its_whole_score_for_file_creation() -> None:
 # says the dataset is healthier than it is.
 
 
-def scan_of(task: str, *, participation: float = 0.0, weak: float = 0.0,
-            substantive: float = 0.0, error: str | None = None) -> scan.TaskScan:
+def scan_of(
+    task: str, *, participation: float = 0.0, weak: float = 0.0, substantive: float = 0.0, error: str | None = None
+) -> scan.TaskScan:
     result = scan.TaskScan(task, error=error)
     if participation:
         result.registrations.append(Registration("file_exists", "outputs/a", participation))
@@ -281,10 +291,10 @@ def scan_of(task: str, *, participation: float = 0.0, weak: float = 0.0,
 
 def test_the_summary_counts_each_threshold_exactly(capsys) -> None:
     scans = [
-        scan_of("01_all_presence", participation=2.0),          # 1.00
+        scan_of("01_all_presence", participation=2.0),  # 1.00
         scan_of("02_half", participation=1.0, substantive=1.0),  # 0.50, on the boundary
-        scan_of("03_some", weak=1.0, substantive=3.0),           # 0.25
-        scan_of("04_none", substantive=2.0),                     # 0.00
+        scan_of("03_some", weak=1.0, substantive=3.0),  # 0.25
+        scan_of("04_none", substantive=2.0),  # 0.00
     ]
     scan.report(scans, verbose=False)
     out = capsys.readouterr().out
@@ -332,9 +342,7 @@ def test_main_writes_every_registration_to_json(tmp_path, monkeypatch) -> None:
     import json as _json
 
     monkeypatch.setattr(scan, "task_dirs", lambda: [tmp_path / "01_x"])
-    monkeypatch.setattr(
-        scan, "scan_task", lambda _t: scan_of("01_x", participation=1.0, substantive=3.0)
-    )
+    monkeypatch.setattr(scan, "scan_task", lambda _t: scan_of("01_x", participation=1.0, substantive=3.0))
     out = tmp_path / "weights.json"
     assert scan.main(["--json", str(out)]) == 0
 

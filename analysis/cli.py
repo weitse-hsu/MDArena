@@ -282,7 +282,7 @@ def run(args: argparse.Namespace, target: Run | None = None) -> dict:
     print("\nReport:")
     print(f"- Markdown: {(output_dir / 'report.md').resolve()}")
     print(f"- HTML:     {(output_dir / 'report.html').resolve()}")
-    return {"label": agent_label, "overall": overall, "trials": df, "output_dir": output_dir}
+    return {"label": agent_label, "overall": overall, "trials": df, "criteria": criteria_df, "output_dir": output_dir}
 
 
 def _write_comparison(args, results: list[dict], base: Path, command: str, working_dir: str) -> None:
@@ -308,12 +308,20 @@ def _write_comparison(args, results: list[dict], base: Path, command: str, worki
     )
     task_mat = cmp_.task_matrix(per_task)
     cat_mat = cmp_.category_matrix(per_task, task_metadata)
+    head = cmp_.headroom(per_task)
+    head_summary = cmp_.headroom_summary(head)
+    crit_info = cmp_.criterion_information({r["label"]: r["criteria"] for r in results})
+    crit_summary = cmp_.criterion_summary(crit_info)
 
     for name, frame in [
         ("headline", headline),
         ("pairwise", pairwise),
         ("task_matrix", task_mat),
         ("category_matrix", cat_mat),
+        ("headroom", head),
+        ("headroom_summary", head_summary),
+        ("criterion_information", crit_info),
+        ("criterion_summary", crit_summary),
     ]:
         if not frame.empty:
             frame.to_csv(tables_dir / f"{name}.csv", index=False)
@@ -324,17 +332,44 @@ def _write_comparison(args, results: list[dict], base: Path, command: str, worki
 
     (base / "comparison.md").write_text(
         build_comparison_report(
-            headline, pairwise, task_mat, cat_mat, generated_at, command, working_dir, manifest_path
+            headline,
+            pairwise,
+            task_mat,
+            cat_mat,
+            head_summary,
+            crit_summary,
+            crit_info,
+            generated_at,
+            command,
+            working_dir,
+            manifest_path,
         )
     )
     (base / "comparison.html").write_text(
         build_comparison_html(
-            headline, pairwise, task_mat, cat_mat, figures, generated_at, command, working_dir, manifest_path
+            headline,
+            pairwise,
+            task_mat,
+            cat_mat,
+            head_summary,
+            crit_summary,
+            crit_info,
+            figures,
+            generated_at,
+            command,
+            working_dir,
+            manifest_path,
         )
     )
 
     sep = pairwise[pairwise["separates"]] if not pairwise.empty else pairwise
     print(f"      {len(pairwise)} model pairs x metrics compared; {len(sep)} separate at 95%")
+    if not head_summary.empty:
+        live = head_summary.set_index("band")["n_tasks"]
+        print(
+            f"      headroom: {live.get('discriminating', 0)} discriminating, "
+            f"{live.get('solved by all', 0)} saturated, {live.get('solved by none', 0)} unsolved"
+        )
 
 
 def main(argv: list[str] | None = None) -> None:
