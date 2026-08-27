@@ -166,12 +166,24 @@ def _repair_trajectory(trial_dir: Path, dst_dir: Path) -> str:
     there is nothing to recover and the fix is re-running the trial. Collapsing
     both to False is how the original bug stayed invisible for 300 trials.
     """
+    # Look for a session store before reaching for Harbor. Only Claude Code
+    # keeps one; opencode writes its whole transcript to `agent/opencode.txt`
+    # and has nothing to rebuild from. Importing first meant every opencode
+    # trial was reported as `no-harbor`, which reads as "install Harbor and
+    # this is fixable" when the truth is there was never anything to repair.
+    agent_dir = trial_dir / "agent"
+    session_root = agent_dir / "sessions" / "projects"
+    try:
+        if not session_root.is_dir():
+            return "no-session"
+    except PermissionError:
+        return "unreadable-session"
+
     try:
         from harbor.agents.installed.claude_code import ClaudeCode
     except Exception:
         return "no-harbor"
 
-    agent_dir = trial_dir / "agent"
     try:
         session_dirs = ClaudeCode._session_dirs(agent_dir)
     except PermissionError:
