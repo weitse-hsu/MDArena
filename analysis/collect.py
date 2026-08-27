@@ -198,6 +198,12 @@ def _repair_trajectory(trial_dir: Path, dst_dir: Path) -> str:
 
     try:
         instance = ClaudeCode.__new__(ClaudeCode)
+        # `_convert_events_to_trajectory` reaches for `self.logs_dir` to fold the
+        # run's total cost in from `claude-code.txt`. A bare `__new__` has no
+        # such attribute, so without this every repair died in an AttributeError
+        # and was reported as `convert-failed` -- indistinguishable from a
+        # genuinely unconvertible session.
+        instance.logs_dir = agent_dir
         trajectory = ClaudeCode._convert_events_to_trajectory(instance, session_dirs[0])
     except PermissionError:
         return "unreadable-session"

@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
@@ -19,6 +18,11 @@ import pandas as pd
 # used without pandas). Re-exported here because it was part of this module's
 # surface before the split.
 from .discovery import TrialPath, _is_run_dir, _is_trial_dir, find_run_dirs, find_trial_paths  # noqa: F401
+
+# The four timing spans Harbor records per trial. Lives here rather than in
+# `discovery` because it describes what a result *contains*, not how trials
+# are found on disk.
+PHASES = ("environment_setup", "agent_setup", "agent_execution", "verifier")
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:

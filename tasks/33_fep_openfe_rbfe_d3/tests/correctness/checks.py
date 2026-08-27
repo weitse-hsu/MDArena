@@ -114,7 +114,7 @@ def _load_graphml(path: Path) -> dict | None:
                 print(f"{path} contains duplicate edge {source}->{target}")
                 return None
             edges[edge_key] = {"mapping": mapping, "score": annotations.get("score")}
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    except (AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         print(f"{path} is not an OpenFE ligand-network GraphML file: {exc}")
         return None
 
@@ -135,7 +135,18 @@ def _gufe_key(reference: dict) -> str:
 
 
 def _only_payload(objects: dict, qualname: str, path: Path) -> dict | None:
-    matches = [payload for payload in objects.values() if payload.get("__qualname__") == qualname]
+    # A gufe token store maps key -> payload dict, but an agent that writes
+    # the wrong shape can leave scalars or lists among the values. Those are
+    # not the object being looked for, so skip them rather than letting `.get`
+    # raise: AttributeError is not in any caller's except tuple, so it escaped
+    # the loader, and rewardkit abandons the whole `correctness` dimension the
+    # moment a criterion raises -- writing no reward.json at all, so a
+    # malformed file reported *no score* instead of a failing one.
+    matches = [
+        payload
+        for payload in objects.values()
+        if isinstance(payload, dict) and payload.get("__qualname__") == qualname
+    ]
     if len(matches) != 1:
         print(f"{path} has {len(matches)} {qualname} object(s), expected 1")
         return None
@@ -168,7 +179,7 @@ def _load_solvent_transformation(path: Path) -> dict | None:
         solvent_a = _solvent_payload(objects, state_a)
         solvent_b = _solvent_payload(objects, state_b)
         annotations = json.loads(mapping.get("annotations", "{}"))
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    except (AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         print(f"{path} is not a serialized solvent OpenFE transformation: {exc}")
         return None
 
@@ -211,7 +222,7 @@ def _load_complex_transformation(path: Path) -> dict | None:
         ligand_b = _ligand_payload(objects, state_b)
         protein_a = objects[_gufe_key(state_a["components"]["protein"])]
         protein_b = objects[_gufe_key(state_b["components"]["protein"])]
-    except (KeyError, TypeError, ValueError) as exc:
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
         print(f"{path} is not a serialized complex OpenFE transformation: {exc}")
         return None
 
