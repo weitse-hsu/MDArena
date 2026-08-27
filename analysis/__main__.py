@@ -13,18 +13,25 @@ committing to moving any of them now.
 
 from __future__ import annotations
 
+import importlib
 import sys
 
-from . import cli
-
-COMMANDS = {"analyze": cli.main}
+# Imported lazily inside main(): `analyze` pulls in pandas/matplotlib, which
+# `collect` has no use for. Collecting a jobs tree is something you want to do
+# on the machine that produced it -- often a compute node with a bare
+# interpreter -- so a missing plotting stack must not block it.
+COMMANDS = {
+    "analyze": ("cli", "main"),
+    "collect": ("collect_cli", "main"),
+}
 
 USAGE = """usage: mdarena <command> [options]
 
 commands:
   analyze    Turn one or more Harbor eval runs into tables, figures and a report
+  collect    Copy only the files the tooling reads, for moving runs between machines
 
-Run `mdarena analyze --help` for its options.
+Run `mdarena <command> --help` for its options.
 """
 
 
@@ -36,7 +43,9 @@ def main(argv: list[str] | None = None) -> None:
     command, rest = argv[0], argv[1:]
     if command not in COMMANDS:
         raise SystemExit(f"mdarena: unknown command {command!r}\n\n{USAGE}")
-    COMMANDS[command](rest)
+    module_name, func_name = COMMANDS[command]
+    module = importlib.import_module(f".{module_name}", __package__)
+    getattr(module, func_name)(rest)
 
 
 if __name__ == "__main__":
