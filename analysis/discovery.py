@@ -94,5 +94,3 @@ def find_trial_paths(jobs_roots: list[Path]) -> list[TrialPath]:
                     )
     return trial_paths
 
-
-PHASES = ("environment_setup", "agent_setup", "agent_execution", "verifier")
