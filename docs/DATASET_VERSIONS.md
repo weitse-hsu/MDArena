@@ -16,8 +16,7 @@ git log --oneline v0.1.0..v0.2.0 -- tasks/28_traj_ana_pept2_pca_plumed_setup
 
 Releases are tagged `vMAJOR.MINOR.PATCH`. The first public release was
 originally tagged `v0.1` and was renamed to `v0.1.0` when the scheme was
-adopted; `v0.1` survives as an alias so links published against it still
-resolve, but `v0.1.0` is the name to use.
+adopted, so a reference to `v0.1` anywhere older means `v0.1.0`.
 
 The patch number is a promise about scores, not a measure of effort:
 
