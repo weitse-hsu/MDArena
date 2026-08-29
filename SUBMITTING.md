@@ -17,6 +17,7 @@ Ship the jobs directory as-is. Do not prune it: the trajectories and
 | Tag | Manifest | Notes |
 |-----|----------|-------|
 | `v0.1.0` | `scripts/task_digests/v0.1.0.toml` | first public release |
+| `v0.2.0` | `scripts/task_digests/v0.2.0.toml` | |
 
 Check against the release you ran with `--tag`. With one release published the
 flag is optional, but naming it explicitly is better practice - it stops a

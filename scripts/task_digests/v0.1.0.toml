@@ -9,7 +9,7 @@
 # lock.json, so verify_submission.py compares them without recomputing
 # anything.
 
-version = "v0.1"
+version = "v0.1.0"
 generated_with_harbor = "0.18.0"
 
 # Date this release became publicly reachable. Runs made before it
