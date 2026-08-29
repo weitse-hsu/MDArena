@@ -1,1 +1,0 @@
-Wrote receptor_with_transferred_waters.pdb and water_transfer_report.md with 50 transferred waters.
