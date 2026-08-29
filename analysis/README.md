@@ -40,7 +40,7 @@ where missing one fails silently as a short task count:
 # MDArena_eval/v2/runs.toml -- relative paths resolve against this file
 [[run]]
 label   = "gemini-3.5-flash"
-version = "v0.2"
+version = "v0.2.0"
 jobs    = ["Gemini/3.5-flash/jobs"]
 
 [[run]]
