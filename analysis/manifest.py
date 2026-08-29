@@ -17,7 +17,7 @@ So the set is written down instead:
     jobs    = ["v2/Claude_Code/Opus-5/jobs/batch1",
                "v2/Claude_Code/Opus-5/jobs/batch2"]
     trials  = 3            # optional, overrides --trials for this run
-    version = "v0.2"       # optional, free-form provenance note
+    version = "v0.2.0"       # optional, free-form provenance note
 
 Relative `jobs` paths resolve against the manifest's own directory, not the
 working directory, so a committed manifest keeps working from anywhere. The

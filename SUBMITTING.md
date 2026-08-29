@@ -16,7 +16,8 @@ Ship the jobs directory as-is. Do not prune it: the trajectories and
 
 | Tag | Manifest | Notes |
 |-----|----------|-------|
-| `v0.1` | `scripts/task_digests/v0.1.toml` | first public release |
+| `v0.1.0` | `scripts/task_digests/v0.1.0.toml` | first public release |
+| `v0.2.0` | `scripts/task_digests/v0.2.0.toml` | |
 
 Check against the release you ran with `--tag`. With one release published the
 flag is optional, but naming it explicitly is better practice - it stops a
@@ -31,7 +32,7 @@ than a reimplementation that could drift:
 
 ```bash
 uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
-    python scripts/generate_task_digests.py --version v0.2 --published 2026-11-01
+    python scripts/generate_task_digests.py --version v0.2.0 --published 2026-11-01
 ```
 
 Every part of that invocation is load-bearing. **Pin the Harbor version** - the
@@ -42,7 +43,7 @@ Harbor 0.18.0 needs Python 3.12, and uv's default is older, which reports as an
 unsatisfiable requirement rather than a version error. **`--no-project`** keeps
 uv from writing a `uv.lock` into a repository that deliberately has none.
 
-That writes `scripts/task_digests/v0.2.toml`. Commit it with the content it
+That writes `scripts/task_digests/v0.2.0.toml`. Commit it with the content it
 describes, in the commit you tag - a manifest that lands later describes a tree
 nobody ran. Never edit one by hand: the digests are content hashes, so a
 hand-edited value silently excuses the very difference it was meant to catch.
@@ -134,9 +135,9 @@ across trials rather than any single one.
 ### When every trial fails the digest
 
 ```
-FAIL: 50 of 50 trial(s) were not produced with v0.1.
+FAIL: 50 of 50 trial(s) were not produced with v0.1.0.
 
-Every trial differs from v0.1, not just some. That usually means the run used a
+Every trial differs from v0.1.0, not just some. That usually means the run used a
 different dataset version rather than edited tasks - selective edits would leave
 most digests intact.
 ```
