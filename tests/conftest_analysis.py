@@ -20,7 +20,7 @@ def write_trial(
     correctness: float | None = 1.0,
     process: float | None = 1.0,
     status: str = "completed",
-    cost_usd: float = 1.0,
+    cost_usd: float | None = 1.0,
     wall_time_sec: float = 60.0,
     task_name: str | None = None,
     exception_type: str | None = None,
@@ -97,12 +97,22 @@ def write_task_tree(root: Path, tasks: dict[str, dict]) -> Path:
     return root
 
 
-def write_trajectory(trial_dir: Path, steps: list[dict], total_steps: int | None = None) -> Path:
+def write_trajectory(
+    trial_dir: Path,
+    steps: list[dict],
+    total_steps: int | None = None,
+    total_cost_usd: float | None = None,
+) -> Path:
     """An ATIF-shaped `agent/trajectory.json` for one trial."""
     (trial_dir / "agent").mkdir(parents=True, exist_ok=True)
     doc = {"schema_version": "ATIF-v1.7", "steps": steps}
+    final_metrics: dict = {}
     if total_steps is not None:
-        doc["final_metrics"] = {"total_steps": total_steps}
+        final_metrics["total_steps"] = total_steps
+    if total_cost_usd is not None:
+        final_metrics["total_cost_usd"] = total_cost_usd
+    if final_metrics:
+        doc["final_metrics"] = final_metrics
     path = trial_dir / "agent" / "trajectory.json"
     path.write_text(json.dumps(doc))
     return path

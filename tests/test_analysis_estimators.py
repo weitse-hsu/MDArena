@@ -190,3 +190,66 @@ class TestMetricsTable:
         df = trials([("a", 0.0, 0.0)] * 4 + [("b", 1.0, 1.0)])
         m = agg.metrics_table(df, [1]).set_index("metric")["value"]
         assert m["strict pass@1"] == pytest.approx(0.5)
+
+
+class TestTaskLevelStrictPass:
+    """`task_summary.strict_pass_at_1` must mean what its name says.
+
+    It was once called `pass_rate` and defined as
+    `(completed.correctness >= 1).mean()`, which is neither strict nor a rate
+    over all trials: it ignored the process reward, and it dropped errored
+    trials rather than scoring them zero. Nothing asserted otherwise, so the
+    per-task, per-difficulty and per-category tables all reported an inflated
+    number for a year. These are the three properties that were missing.
+    """
+
+    def _summary(self, df: pd.DataFrame) -> pd.DataFrame:
+        # `trials()` builds the minimum the estimators need; the per-task table
+        # also reads the error breakdown, so supply that column here rather than
+        # widening the shared helper for one caller.
+        df = df.copy()
+        df["exception_type"] = np.where(df["status"] == "error", "AgentTimeoutError", None)
+        return agg.task_level_summary(df, task_meta=None)
+
+    def test_a_full_correctness_score_alone_is_not_a_pass(self):
+        """The failure that made a 1.0/0.0 task look solved."""
+        out = self._summary(trials([("01_a", 1.0, 0.0)]))
+        assert out["strict_pass_at_1"].iloc[0] == 0.0
+
+    def test_both_rewards_full_is_a_pass(self):
+        out = self._summary(trials([("01_a", 1.0, 1.0)]))
+        assert out["strict_pass_at_1"].iloc[0] == 1.0
+
+    def test_an_all_errored_task_scores_zero_rather_than_nan(self):
+        """The failure that deleted a model's worst tasks from every mean.
+
+        Qwen3-Coder had 11 tasks whose every trial crashed. Under the old
+        definition each produced NaN, so a mean taken over tasks silently
+        skipped them and reported the model's score over the 39 tasks where it
+        had managed to finish something.
+        """
+        out = self._summary(trials([("01_a", 0.0, 0.0)], status="error"))
+        assert out["strict_pass_at_1"].iloc[0] == 0.0
+        assert not out["strict_pass_at_1"].isna().any()
+
+    def test_an_errored_trial_counts_as_a_failure_even_if_it_was_graded(self):
+        """Harbor grades whatever the agent left, so a crash can still score
+        1.0/1.0. It is still a failed delivery."""
+        df = pd.concat([trials([("01_a", 1.0, 1.0)]), trials([("01_a", 1.0, 1.0)], status="error")])
+        assert self._summary(df)["strict_pass_at_1"].iloc[0] == pytest.approx(0.5)
+
+    def test_macro_average_reproduces_the_headline_number(self):
+        """The invariant that ties the per-task table to the reported figure:
+        averaging it over tasks must give `overall_summary`'s strict pass@1."""
+        df = trials(
+            [
+                ("01_a", 1.0, 1.0), ("01_a", 1.0, 0.5), ("01_a", 0.0, 1.0),
+                ("02_b", 1.0, 1.0), ("02_b", 1.0, 1.0), ("02_b", 1.0, 1.0),
+                ("03_c", 0.0, 0.0), ("03_c", 1.0, 1.0), ("03_c", 0.2, 1.0),
+            ]
+        )
+        overall = df.copy()
+        for column in ("n_input_tokens", "n_cache_tokens", "n_output_tokens"):
+            overall[column] = 0
+        by_task = self._summary(df)["strict_pass_at_1"].mean()
+        assert by_task == pytest.approx(agg.overall_summary(overall)["strict_pass_at_1"])

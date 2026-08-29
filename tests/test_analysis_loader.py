@@ -6,10 +6,11 @@ wrongly, produces a plausible report that is simply false.
 from __future__ import annotations
 
 
+import pandas as pd
 import pytest
 
 from analysis import loader, task_meta
-from conftest_analysis import write_run, write_task_tree, write_trial
+from conftest_analysis import write_run, write_task_tree, write_trajectory, write_trial
 
 
 @pytest.fixture
@@ -147,6 +148,59 @@ class TestScoreParsing:
         (d / "verifier" / "reward-details.json").write_text("{ not json")
         df = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"]))
         assert len(df) == 1
+
+
+class TestCostFallback:
+    """`result.json` carries no cost under an OAuth/subscription login, so the
+    number is taken from the harness's own trajectory instead. Getting this
+    wrong is invisible: the cost column is simply NaN for a whole model.
+    """
+
+    def _load(self, tmp_path, **trial_kwargs):
+        run = write_run(tmp_path / "jobs", "r", [])
+        d = write_trial(run, "01_alpha", "x", "2026-01-01T00:00:00Z", **trial_kwargs)
+        return d, loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+
+    def test_result_json_cost_wins_when_present(self, tmp_path):
+        d, row = self._load(tmp_path, cost_usd=2.5)
+        write_trajectory(d, [], total_cost_usd=99.0)
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert row["cost_usd"] == 2.5
+        assert row["cost_source"] == "agent_result"
+
+    def test_falls_back_to_the_trajectory_when_result_json_has_none(self, tmp_path):
+        d, _ = self._load(tmp_path, cost_usd=None)
+        write_trajectory(d, [], total_cost_usd=1.75)
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert row["cost_usd"] == 1.75
+        assert row["cost_source"] == "trajectory"
+
+    def test_stays_none_when_neither_source_reports_a_cost(self, tmp_path):
+        """OpenCode against GLM and Qwen records no cost anywhere. None is the
+        honest answer; a zero would silently read as "this model was free"."""
+        d, _ = self._load(tmp_path, cost_usd=None)
+        write_trajectory(d, [], total_steps=3)
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert pd.isna(row["cost_usd"])
+        assert row["cost_source"] is None
+
+    def test_a_missing_trajectory_is_not_an_error(self, tmp_path):
+        _, row = self._load(tmp_path, cost_usd=None)
+        assert pd.isna(row["cost_usd"])
+
+    def test_a_malformed_trajectory_is_not_an_error(self, tmp_path):
+        d, _ = self._load(tmp_path, cost_usd=None)
+        (d / "agent").mkdir(parents=True, exist_ok=True)
+        (d / "agent" / "trajectory.json").write_text("{ not json")
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert pd.isna(row["cost_usd"])
+
+    def test_a_non_numeric_total_cost_is_ignored(self, tmp_path):
+        d, _ = self._load(tmp_path, cost_usd=None)
+        (d / "agent").mkdir(parents=True, exist_ok=True)
+        (d / "agent" / "trajectory.json").write_text('{"final_metrics": {"total_cost_usd": "1.50"}}')
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert pd.isna(row["cost_usd"])
 
 
 class TestTaskMetadata:
