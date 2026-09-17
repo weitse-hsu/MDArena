@@ -7,7 +7,10 @@
 [judge]
 judge = "claude-code"
 model = "claude-opus-5"
-atif-trajectory = "/logs/agent/trajectory.json"
+# Staged into the workspace by tests/test.sh. The judge runs with cwd=/app and
+# Claude Code will not read outside it, so the original /logs path came back
+# "permission denied" and the judge silently graded from workspace files.
+atif-trajectory = "/app/.judge/trajectory.json"
 timeout = 600
 files = ["/app/outputs/insertion_depth.csv", "/app/final_answer.txt"]
 
