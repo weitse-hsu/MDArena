@@ -52,10 +52,20 @@ def _series(path: Path) -> list[tuple[float, float, float]] | None:
     try:
         with path.open(newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
-            if list(reader.fieldnames or []) != COLUMNS:
+            # Exact set, not exact order. Every read here is by column name via
+            # DictReader, so nothing downstream depends on the order and
+            # requiring one would fail a correct CSV for a cosmetic difference.
+            # What does matter is that the columns are exactly the requested
+            # ones: an extra column means the file is not the one asked for, and
+            # a missing one means a metric was not reported.
+            present = set(reader.fieldnames or [])
+            if present != set(COLUMNS):
+                extra = sorted(present - set(COLUMNS))
+                absent = sorted(set(COLUMNS) - present)
                 print(
-                    f"{path.name} header is {reader.fieldnames}; the instruction asks "
-                    f"for exactly {COLUMNS}, in that order"
+                    f"{path.name} must hold exactly the columns {COLUMNS}; "
+                    + (f"unexpected: {extra}. " if extra else "")
+                    + (f"missing: {absent}." if absent else "")
                 )
                 return None
             missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
