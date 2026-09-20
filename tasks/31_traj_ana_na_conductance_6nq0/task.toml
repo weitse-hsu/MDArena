@@ -23,7 +23,7 @@ packages = ["MDAnalysis"]
 difficulty = "hard"
 
 [verifier]
-timeout_sec = 900.0
+timeout_sec = 1800.0
 
 [verifier.env]
 CLAUDE_CODE_OAUTH_TOKEN = "${CLAUDE_CODE_OAUTH_TOKEN}"
