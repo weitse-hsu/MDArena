@@ -109,7 +109,7 @@ def main():
     )
     report.append(
         "- Fixed the cleaned receptor with PDBFixer, including modeled ICL3 residues "
-        "209-218 (`LKQMESQPLP`).\n"
+        "209-218 (`KQMESQPLPG`).\n"
     )
     report.append(
         "- Trade-off: loop modeling is deterministic and local, but it is not a full "

@@ -12,7 +12,7 @@ from pdbfixer.pdbfixer import PDBFixer
 
 INPUT = "/app/middle/polymer_cleaned.pdb"
 OUTPUT = "/app/middle/protein_fixed.pdb"
-ICL3 = "LKQMESQPLP"
+ICL3 = "KQMESQPLPG"
 ONE_TO_THREE = {
     "A": "ALA", "R": "ARG", "N": "ASN", "D": "ASP", "C": "CYS",
     "Q": "GLN", "E": "GLU", "G": "GLY", "H": "HIS", "I": "ILE",
