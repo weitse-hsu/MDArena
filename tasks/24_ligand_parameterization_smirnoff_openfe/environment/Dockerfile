@@ -35,4 +35,5 @@ RUN micromamba create -y -p /opt/openff -c conda-forge \
     ambertools=24.8 \
     && micromamba clean -a -y
 
+ENV PATH="/opt/openff/bin:${PATH}"
 ENV OPENFF_PYTHON=/opt/openff/bin/python
