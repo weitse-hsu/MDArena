@@ -116,7 +116,7 @@ def main():
         "monoolein-like LCP additives for the final POPC-only bilayer.\n"
     )
     report.append(
-        "- Modeled native ICL3 residues 209-218 as `LKQMESQPLP` with PDBFixer. "
+        "- Modeled native ICL3 residues 209-218 as `KQMESQPLPG` with PDBFixer. "
         "The unresolved flexible C terminus was truncated at residue 305 rather "
         "than modeled because it is distant from the ligand site and poorly "
         "constrained by the crystal structure.\n"

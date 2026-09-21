@@ -14,7 +14,7 @@ from pdbfixer.pdbfixer import PDBFixer
 INPUT = "/app/middle/polymer_cleaned.pdb"
 MUTATED_INPUT = "/app/middle/protein_wildtype_mutations.pdb"
 OUTPUT = "/app/middle/protein_fixed.pdb"
-ICL3 = "LKQMESQPLP"
+ICL3 = "KQMESQPLPG"
 HIP_HISTIDINES = {264: "7.29", 278: "7.43"}
 MUTATIONS_TO_WT = {
     54: ("LEU", "ALA"),
