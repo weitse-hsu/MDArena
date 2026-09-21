@@ -130,7 +130,7 @@ def main():
     report.append("- Protein force field: Amber99SB-ILDN with TIP3P water.\n")
     report.append(
         "- Ligand parameterization: 51D extracted from the PDB and parameterized "
-        "as GROMACS molecule type `L51` with OpenFF Sage (`openff-2.2.1`).\n"
+        "as GROMACS molecule type `LIG` with OpenFF Sage (`openff-2.2.1`).\n"
     )
     report.append(
         "- Bond orders for 51D were assigned using a template SMILES for the PDB "

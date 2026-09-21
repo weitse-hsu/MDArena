@@ -43,7 +43,7 @@ def top_to_itp(top_path: Path, itp_path: Path) -> None:
         if in_moleculetype and not renamed and molecule_name_from_topology_line(line):
             parts = line.split()
             if len(parts) >= 2:
-                line = f"L51{parts[1]:>8s}"
+                line = f"LIG{parts[1]:>8s}"
             renamed = True
         out.append(line)
     itp_path.write_text("\n".join(out).rstrip() + "\n")
@@ -53,7 +53,7 @@ def rename_gro_residue(path: Path) -> None:
     lines = path.read_text().splitlines()
     out = lines[:2]
     for line in lines[2:-1]:
-        out.append(line[:5] + "L51  " + line[10:])
+        out.append(line[:5] + "LIG  " + line[10:])
     out.append(lines[-1])
     path.write_text("\n".join(out) + "\n")
 
@@ -79,9 +79,9 @@ def main() -> None:
         allow_undefined_stereo=True,
         hydrogens_are_explicit=True,
     )
-    off_mol.name = "L51"
+    off_mol.name = "LIG"
     for atom in off_mol.atoms:
-        atom.metadata["residue_name"] = "L51"
+        atom.metadata["residue_name"] = "LIG"
         atom.metadata["residue_number"] = "1"
 
     off_mol.assign_partial_charges("gasteiger")

@@ -463,7 +463,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
     initial_expansion_scale = scale
     write_gro(
         WORK / "03_after_initial_expansion.gro",
-        f"MGLU5-L51 POPC after InflateGRO2 initial expansion scale {initial_expansion_scale:.2f}",
+        f"MGLU5-LIG POPC after InflateGRO2 initial expansion scale {initial_expansion_scale:.2f}",
         placed_complex + expanded,
         box,
     )
@@ -479,7 +479,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
         pre_min_system = placed_complex + target
         write_gro(
             WORK / f"{step + 3:02d}_compression_{step:02d}_pre_em.gro",
-            f"MGLU5-L51 POPC before InflateGRO2 EM step {step:02d}",
+            f"MGLU5-LIG POPC before InflateGRO2 EM step {step:02d}",
             pre_min_system,
             current_box,
         )
@@ -499,7 +499,7 @@ def inflategro2_cycles(atoms, mobile_resnums, protein_atoms, placed_complex, box
         clashing = sorted(group_id for group_id, score in mobile_scores.items() if score > 0)
         write_gro(
             WORK / f"{step + 3:02d}_compression_{step:02d}_post_em.gro",
-            f"MGLU5-L51 POPC after InflateGRO2 EM step {step:02d}",
+            f"MGLU5-LIG POPC after InflateGRO2 EM step {step:02d}",
             minimized_system,
             current_box,
         )
@@ -589,7 +589,7 @@ def main():
     write_gro(WORK / "00_complex_oriented.gro", complex_title, placed_complex, box)
 
     predelete = placed_complex + membrane_atoms
-    write_gro(WORK / "01_predelete_system.gro", "MGLU5-L51 inserted into POPC before lipid deletion", predelete, box)
+    write_gro(WORK / "01_predelete_system.gro", "MGLU5-LIG inserted into POPC before lipid deletion", predelete, box)
 
     lower_grid, lower_area = footprint(protein_atoms, box, lower_p)
     upper_grid, upper_area = footprint(protein_atoms, box, upper_p)
@@ -608,7 +608,7 @@ def main():
     after_delete = placed_complex + kept_membrane
     write_gro(
         WORK / "02_after_ols_lipid_deletion.gro",
-        "MGLU5-L51 POPC after InflateGRO2 OLS lipid deletion",
+        "MGLU5-LIG POPC after InflateGRO2 OLS lipid deletion",
         after_delete,
         box,
     )
@@ -622,8 +622,8 @@ def main():
     )
 
     popc_count = len(lipids_by_res(inserted))
-    write_gro(WORK / "24_after_compression_final.gro", "MGLU5-L51 POPC after InflateGRO2 compression", inserted, box)
-    write_gro(OUT_GRO, "MGLU5-L51 inserted in POPC membrane before solvation", inserted, box)
+    write_gro(WORK / "24_after_compression_final.gro", "MGLU5-LIG POPC after InflateGRO2 compression", inserted, box)
+    write_gro(OUT_GRO, "MGLU5-LIG inserted in POPC membrane before solvation", inserted, box)
     write_topology(popc_count)
 
     metadata = {

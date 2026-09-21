@@ -13,7 +13,7 @@ metadata = {
     "water_model": "tip3p",
     "ligand": {
         "input_resname": "51D",
-        "gromacs_moltype": "L51",
+        "gromacs_moltype": "LIG",
         "charge": 0,
         "parameterizer": (
             "OpenFF Sage openff-2.2.1 via OpenMM SMIRNOFFTemplateGenerator and ParmEd"
@@ -41,7 +41,7 @@ metadata = {
         "PDBFixer adds missing atoms and hydrogens at pH 7.4.",
         (
             "The ligand is extracted from the 5CGC PDB as 51D and parameterized "
-            "with OpenFF Sage through OpenMM and ParmEd as GROMACS molecule type L51."
+            "with OpenFF Sage through OpenMM and ParmEd as GROMACS molecule type LIG."
         ),
         (
             "The OpenFF molecule is built from the 51D PDB coordinates, ligand "

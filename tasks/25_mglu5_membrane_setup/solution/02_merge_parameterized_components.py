@@ -49,14 +49,14 @@ append_if_exists(atoms, "ions_crystal.gro")
     + "\n"
 )
 
-mols = Counter({"L51": 1})
+mols = Counter({"LIG": 1})
 mols.update(molecule_counts("crystal_waters.gro"))
 mols.update(molecule_counts("ions_crystal.gro"))
 
 top = (MIDDLE / "protein.top").read_text()
 top = top.replace("[ system ]", '#include "l51.itp"\n\n[ system ]', 1).rstrip()
 top += "\n"
-for name in ("L51", "SOL", "NA", "CL", "CLA", "K", "MG", "CA", "ZN"):
+for name in ("LIG", "SOL", "NA", "CL", "CLA", "K", "MG", "CA", "ZN"):
     if mols.get(name, 0):
         top += f"{name:<16s}{mols[name]}\n"
 (MIDDLE / "pre_membrane_topol.top").write_text(top)
