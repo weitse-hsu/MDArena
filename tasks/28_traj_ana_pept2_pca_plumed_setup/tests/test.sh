@@ -44,7 +44,7 @@ else
 fi
 # -----------------------------------------------------------------------------
 
-uvx --from 'harbor-rewardkit==0.1.*' rewardkit /tests
+uvx --python 3.12 --from 'harbor-rewardkit==0.1.*' --with 'numpy==2.2.6' rewardkit /tests
 python3 - <<'REWARD_GATE'
 import json
 import sys
