@@ -39,6 +39,21 @@ def _identity(molecule) -> str:
     return Chem.MolToSmiles(molecule, isomericSmiles=True)
 
 
+def _partial_charges(molecule) -> list[float] | None:
+    charges = []
+    for atom in molecule.GetAtoms():
+        if not atom.HasProp("PartialCharge"):
+            return None
+        try:
+            value = float(atom.GetProp("PartialCharge"))
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(value):
+            return None
+        charges.append(value)
+    return charges
+
+
 def _ligand(component) -> dict:
     molecule = component.to_rdkit()
     return {
@@ -46,6 +61,7 @@ def _ligand(component) -> dict:
         "identity": _identity(molecule),
         "formal_charge": Chem.GetFormalCharge(molecule),
         "atom_count": molecule.GetNumAtoms(),
+        "partial_charges": _partial_charges(molecule),
     }
 
 

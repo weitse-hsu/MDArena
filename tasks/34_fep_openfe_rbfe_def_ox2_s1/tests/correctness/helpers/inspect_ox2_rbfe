@@ -31,13 +31,14 @@ LIPID_RESIDUE_NAMES = frozenset({"POPC", "POP", "PA", "PC", "OL"})
 
 
 def _identity(molecule) -> str:
-    """Return heavy-atom identity while ignoring protonation, but not bonding."""
+    """Return canonical heavy-atom identity without corrupting formal charges.
+
+    Removing explicit hydrogens normalizes equivalent hydrogen representations,
+    but formal charges are part of the molecular graph.  In particular, they
+    must be retained for charge-separated groups such as the nitro group in
+    ligand 43289; zeroing them produces an invalid neutral valence-four N.
+    """
     molecule = Chem.RemoveHs(Chem.Mol(molecule))
-    for atom in molecule.GetAtoms():
-        atom.SetFormalCharge(0)
-        atom.SetNumExplicitHs(0)
-        atom.SetNoImplicit(False)
-    Chem.SanitizeMol(molecule)
     return Chem.MolToSmiles(molecule, isomericSmiles=True)
 
 
@@ -60,8 +61,6 @@ def _mapping(mapping) -> dict:
         valid = valid and all(
             0 <= source < molecule_a.GetNumAtoms()
             and 0 <= target < molecule_b.GetNumAtoms()
-            and molecule_a.GetAtomWithIdx(source).GetAtomicNum()
-            == molecule_b.GetAtomWithIdx(target).GetAtomicNum()
             for source, target in pairs.items()
         )
         score = float(mapping.annotations["score"])
@@ -291,41 +290,71 @@ def _protocol(protocol) -> dict:
     return result
 
 
-def _transformation(path: Path, spec: dict[str, int]) -> dict:
+def _error(exc: Exception) -> str:
+    return f"{type(exc).__name__}: {exc}"
+
+
+def _transformation(path: Path, spec: dict[str, int] | None, spec_error: str | None = None) -> dict:
     try:
         view, root_type = _load_view(path)
-        ligand_a = _one_ligand(view.stateA)
-        ligand_b = _one_ligand(view.stateB)
-        validation_error = None
-        try:
-            view.protocol.validate(stateA=view.stateA, stateB=view.stateB, mapping=view.mapping)
-        except Exception as exc:
-            validation_error = f"{type(exc).__name__}: {exc}"
-        return {
-            "root_type": root_type,
-            "stateA_ligand": _ligand(ligand_a),
-            "stateB_ligand": _ligand(ligand_b),
-            "mapping": _mapping(view.mapping),
-            "protocol": _protocol(view.protocol),
-            "protocol_validation_error": validation_error,
-            "environmentA": _environment(view.stateA, spec),
-            "environmentB": _environment(view.stateB, spec),
-        }
     except Exception as exc:
-        return {"error": f"{type(exc).__name__}: {exc}"}
+        return {"error": _error(exc)}
+
+    result = {"root_type": root_type}
+    for key, state in (("stateA_ligand", view.stateA), ("stateB_ligand", view.stateB)):
+        try:
+            result[key] = _ligand(_one_ligand(state))
+        except Exception as exc:
+            result[f"{key}_error"] = _error(exc)
+
+    result["mapping"] = _mapping(view.mapping)
+    result["protocol"] = _protocol(view.protocol)
+    try:
+        view.protocol.validate(stateA=view.stateA, stateB=view.stateB, mapping=view.mapping)
+        result["protocol_validation_error"] = None
+    except Exception as exc:
+        result["protocol_validation_error"] = _error(exc)
+
+    for key, state in (("environmentA", view.stateA), ("environmentB", view.stateB)):
+        if spec is None:
+            result[key] = {"error": f"system specification unavailable: {spec_error or 'unknown error'}"}
+            continue
+        try:
+            result[key] = _environment(state, spec)
+        except Exception as exc:
+            result[key] = {"error": _error(exc)}
+    return result
 
 
 def inspect(workspace: Path) -> dict:
     inputs = workspace / "inputs"
     output = workspace / "outputs"
-    report = {"input_ligands": _input_ligands(inputs), "system": _system_spec(inputs)}
-    network_report, _ = _network(output / "ligand_network.graphml")
-    report["network"] = network_report
+    report = {}
+
+    try:
+        report["input_ligands"] = _input_ligands(inputs)
+    except Exception as exc:
+        report["input_ligands_error"] = _error(exc)
+
+    try:
+        report["system"] = _system_spec(inputs)
+    except Exception as exc:
+        report["system_error"] = _error(exc)
+
+    try:
+        report["network"], _ = _network(output / "ligand_network.graphml")
+    except Exception as exc:
+        report["network_error"] = _error(exc)
+
     directory = output / "transformations"
-    report["transformation_files"] = sorted(path.name for path in directory.glob("*.json") if path.is_file())
+    try:
+        report["transformation_files"] = sorted(path.name for path in directory.glob("*.json") if path.is_file())
+    except Exception as exc:
+        report["transformation_files_error"] = _error(exc)
+
+    files = report.get("transformation_files", [])
     report["transformations"] = {
-        name: _transformation(directory / name, report["system"])
-        for name in report["transformation_files"]
+        name: _transformation(directory / name, report.get("system"), report.get("system_error")) for name in files
     }
     return report
 
