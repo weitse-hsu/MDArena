@@ -139,6 +139,9 @@ class _Recorder:
 
     def __init__(self) -> None:
         self.registrations: list[Registration] = []
+        # Names defined by @criterion, so a later `rk.<name>(weight=...)` is
+        # recognised as registering that criterion rather than as a built-in.
+        self._criterion_names: set[str] = set()
 
     def _record(self, kind: str):
         def register(target: str = "", *args, weight: float = 1.0, **kwargs) -> None:
@@ -152,12 +155,31 @@ class _Recorder:
         # `criterion` is a decorator, not a registration call: it registers the
         # function it wraps and must give it back so later code can reference it.
         if name == "criterion":
-            def criterion(fn=None, /, *, weight: float = 1.0):
+            # Mirrors rewardkit's real decorator. `weight` belongs to the
+            # *factory* the decorator returns, not to the decorator: a
+            # workspace-only function auto-registers at weight 1.0 unless
+            # `shared=True` suppresses that, and a zero-weight criterion is
+            # registered by calling `rk.<name>(weight=0.0)` afterwards. Modelling
+            # `weight` as a decorator argument is what let task 21 ship
+            # `@criterion(weight=0.0)`, which this scan accepted and the real
+            # rewardkit rejected with a TypeError at import.
+            def criterion(fn=None, /, *, description: str | None = None, shared: bool = False):
+                del description
+
                 def wrap(func):
-                    self.registrations.append(Registration("criterion", func.__name__, float(weight)))
+                    if not shared:
+                        self.registrations.append(Registration("criterion", func.__name__, 1.0))
+                    self._criterion_names.add(func.__name__)
                     return func
                 return wrap(fn) if fn is not None else wrap
             return criterion
+        if name in self._criterion_names:
+            # `rk.<name>(weight=...)` - registering a criterion defined above by
+            # hand, which is the only way to give one a weight other than 1.0.
+            def register(*args, weight: float = 1.0, **kwargs):
+                del args, kwargs
+                self.registrations.append(Registration("criterion", name, float(weight)))
+            return register
         return self._record(name)
 
 

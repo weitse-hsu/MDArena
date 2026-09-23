@@ -28,10 +28,18 @@ def _load_checks() -> dict:
     for name in ("file_exists", "file_contains_regex"):
         setattr(stub, name, lambda *args, **kwargs: None)
 
-    def criterion(fn=None, /, *, weight=1.0):
-        del weight
+    # Same signature as rewardkit's real decorator: `description`/`shared`, not
+    # `weight`. `weight` is an argument of the factory the decorator returns, so
+    # a zero-weight criterion is declared `@criterion(shared=True)` and then
+    # registered with `rk.<name>(weight=0.0)`.
+    defined: dict[str, object] = {}
+
+    def criterion(fn=None, /, *, description=None, shared=False):
+        del description, shared
 
         def wrap(func):
+            defined[func.__name__] = func
+            setattr(stub, func.__name__, lambda *a, **k: None)
             return func
 
         return wrap(fn) if fn is not None else wrap
