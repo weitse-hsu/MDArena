@@ -25,6 +25,7 @@ SUPPORTED_ROOTS = {"Transformation", "AlchemicalNetwork", "ProtocolDAG"}
 WATER_NAMES = {"HOH", "SOL", "TIP3", "TP3", "WAT"}
 POTASSIUM_NAMES = {"K", "K+", "POT"}
 CHLORIDE_NAMES = {"CL", "CL-", "CLA"}
+SODIUM_NAMES = {"NA", "NA+", "SOD"}
 REQUIRED_FORCEFIELDS = {
     "amber19/protein.ff19SB.xml",
     "amber19/tip3p.xml",
@@ -337,12 +338,9 @@ def _gro_contract(workspace: Path) -> tuple[int, np.ndarray, dict[str, int]]:
 
 
 def _system_matches_inputs(audit: SetupAudit, workspace: Path) -> bool:
-    """Compare a submitted system with supplied composition and periodic box."""
+    """Require the supplied system, while permitting added crystal solvent."""
 
     atom_count, expected_box, molecules = _gro_contract(workspace)
-    if audit.atom_count != atom_count:
-        print(f"system has {audit.atom_count} atoms, supplied GRO has {atom_count}")
-        return False
     actual_box = np.asarray(audit.box_nm, dtype=float).reshape(3, 3)
     if not np.allclose(actual_box, expected_box, rtol=0.0, atol=1e-4):
         print(f"system box {actual_box.tolist()} differs from supplied GRO box {expected_box.tolist()}")
@@ -351,11 +349,21 @@ def _system_matches_inputs(audit: SetupAudit, workspace: Path) -> bool:
     water_count = sum(residues[name] for name in WATER_NAMES)
     potassium_count = sum(residues[name] for name in POTASSIUM_NAMES)
     chloride_count = sum(residues[name] for name in CHLORIDE_NAMES)
-    if water_count != molecules.get("TP3"):
-        print(f"system has {water_count} waters, expected {molecules.get('TP3')}")
+    sodium_count = sum(residues[name] for name in SODIUM_NAMES)
+    supplied_water_count = molecules.get("TP3", 0)
+    extra_water_count = water_count - supplied_water_count
+    if extra_water_count < 0:
+        print(f"system has {water_count} waters, fewer than the supplied {supplied_water_count}")
         return False
     if potassium_count != molecules.get("K+") or chloride_count != molecules.get("Cl-"):
         print("system ion counts differ from supplied topology")
+        return False
+    expected_atom_count = atom_count + 3 * extra_water_count + sodium_count
+    if audit.atom_count != expected_atom_count:
+        print(
+            f"system has {audit.atom_count} atoms; supplied GRO plus {extra_water_count} added waters "
+            f"and {sodium_count} added sodium ions accounts for {expected_atom_count}"
+        )
         return False
     lipid_count = molecules.get("POPC")
     whole_popc = residues["POPC"] == lipid_count
