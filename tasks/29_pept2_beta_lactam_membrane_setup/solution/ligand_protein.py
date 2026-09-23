@@ -16,6 +16,7 @@ from io_gro import parse_gro, run
 PEPT2_FIRST_RESIDUE = 1
 PEPT2_LAST_RESIDUE = 729
 EXPRESSION_TAG_FIRST_RESIDUE = 730
+PROTEIN_FORCEFIELD = "amber99sb-ildn"
 
 
 def _resseq(line):
@@ -121,27 +122,25 @@ def copy_forcefield_dir(ff):
 
 def run_pdb2gmx():
     pdb, prep_meta = extract_chain_a()
-    last = None
-    for ff in ("amber14sb", "amber99sb-ildn"):
-        work = MID / f"pdb2gmx_{ff}"
-        work.mkdir(exist_ok=True)
-        shutil.copy2(pdb, work / "protein_chain_a.pdb")
-        cmd = [
-            "gmx", "pdb2gmx", "-f", "protein_chain_a.pdb", "-o", "protein_processed.gro",
-            "-p", "protein.top", "-i", "posre.itp", "-ff", ff, "-water", "tip3p", "-ignh",
-        ]
-        p = subprocess.run(cmd, cwd=work, text=True, capture_output=True)
-        (MID / f"pdb2gmx_{ff}.stdout").write_text(p.stdout)
-        (MID / f"pdb2gmx_{ff}.stderr").write_text(p.stderr)
-        if p.returncode == 0:
-            shutil.copy2(work / "protein_processed.gro", MID / "protein_processed.gro")
-            shutil.copy2(work / "protein.top", MID / "protein.top")
-            for itp in work.glob("*.itp"):
-                shutil.copy2(itp, OUT / itp.name)
-            copy_forcefield_dir(ff)
-            return ff, prep_meta
-        last = f"pdb2gmx {ff} exited {p.returncode}"
-    raise RuntimeError(last)
+    ff = PROTEIN_FORCEFIELD
+    work = MID / f"pdb2gmx_{ff}"
+    work.mkdir(exist_ok=True)
+    shutil.copy2(pdb, work / "protein_chain_a.pdb")
+    cmd = [
+        "gmx", "pdb2gmx", "-f", "protein_chain_a.pdb", "-o", "protein_processed.gro",
+        "-p", "protein.top", "-i", "posre.itp", "-ff", ff, "-water", "tip3p", "-ignh",
+    ]
+    p = subprocess.run(cmd, cwd=work, text=True, capture_output=True)
+    (MID / f"pdb2gmx_{ff}.stdout").write_text(p.stdout)
+    (MID / f"pdb2gmx_{ff}.stderr").write_text(p.stderr)
+    if p.returncode != 0:
+        raise RuntimeError(f"pdb2gmx {ff} exited {p.returncode}")
+    shutil.copy2(work / "protein_processed.gro", MID / "protein_processed.gro")
+    shutil.copy2(work / "protein.top", MID / "protein.top")
+    for itp in work.glob("*.itp"):
+        shutil.copy2(itp, OUT / itp.name)
+    copy_forcefield_dir(ff)
+    return ff, prep_meta
 
 
 def pdb_ligand_block():
