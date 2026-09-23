@@ -256,6 +256,9 @@ cd /app
 {command}
 status=$?
 cp -r /logs/verifier/. /out/ 2>/dev/null
+# Docker runs as root, while TemporaryDirectory cleanup runs as the host user.
+# Make copied diagnostics and solution logs removable before the container exits.
+chmod -R a+rwX /out 2>/dev/null
 echo "__SWEEP_EXIT__ $status"
 """
 
