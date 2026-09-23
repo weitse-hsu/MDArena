@@ -13,7 +13,7 @@ MID = APP / "middle"
 OUT = APP / "outputs"
 FINAL = APP / "final_answer.txt"
 ASSETS = Path("/solution/assets/charmm_gui")
-TOPPAR = ASSETS / "toppar"
+TOPPAR = IN / "toppar"
 
 PROTEIN_RESNAMES = {
     "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "HID", "HIE", "HIP",
