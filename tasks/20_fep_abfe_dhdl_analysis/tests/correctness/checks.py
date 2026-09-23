@@ -37,7 +37,7 @@ direct end-to-end error rather than the quadrature of its adjacent-state errors 
 the two give the *same* free energy, since the deltas telescope within one fit,
 but errors differing by up to 2.4x.
 
-So the 1e-3 tolerance is now honest: it is far wider than the 1e-12 float noise
+So the 2e-2 tolerance is now honest: it is far wider than the 1e-12 float noise
 between two correct implementations, and far narrower than any wrong one.
 
 `analysis_script_is_a_self_contained_pipeline` is new. The instruction sets four

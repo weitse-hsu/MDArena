@@ -306,8 +306,10 @@ def _bootstrap_mean(
 
 def _pass_hat_k(n: int, c: int, k: int) -> float | None:
     """Probability all k of k sampled attempts pass -- the reliability twin of
-    pass@k. Unlike pass@k there is no unbiased estimator from a subsample, so
-    this is only defined when k == n: "did every attempt succeed".
+    pass@k. Drawing k of the n attempts without replacement, this is the
+    hypergeometric C(c, k) / C(n, k): the share of k-subsets that are entirely
+    successes. k == n is the special case "did every attempt succeed", and is
+    handled explicitly only to avoid the comb() call.
     """
     if k > n:
         return None
