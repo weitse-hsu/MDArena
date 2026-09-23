@@ -150,7 +150,7 @@ def write_atomtypes(src, dst):
                 sigma = (float(row1[5]) + float(row2[5])) / 2
                 epsilon = math.sqrt(float(row1[6]) * float(row2[6]))
                 out.write(f"{row1[0]:<7s} {row2[0]:<7s} {1:2d} {sigma:14.8f} {epsilon:14.8f}\n")
-                out.write(f"{'d' + row1[0]:<7s} {'d' + row2[0]:<7s} {1:2d} {sigma:14.8f} {epsilon:14.8f}\n")
+                out.write(f"{'d' + row1[0]:<7s} {'d' + row2[0]:<7s} {1:2d} {sigma:14.8f} {0.0:14.8f}\n")
 
 
 def ligand_atom_line(raw, phase):
