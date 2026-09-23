@@ -122,6 +122,30 @@ def test_a_task_without_checks_py_is_skipped(tmp_path: Path, monkeypatch) -> Non
     assert cvi._check_task(task) is None
 
 
+def test_import_attempt_checks_every_nested_python_file(tmp_path: Path, monkeypatch) -> None:
+    """Match Reward Kit's recursive discovery rather than importing only checks.py."""
+
+    task = make_task(tmp_path, "uvx rewardkit /tests")
+    helper = task / "tests" / "correctness" / "helpers" / "scientific_probe.py"
+    helper.parent.mkdir()
+    helper.write_text("import missing_scientific_dependency\n")
+    captured = {}
+
+    def fake_uvx(_task, program, *args, no_cache):
+        captured["program"] = program
+        captured["args"] = args
+        captured["no_cache"] = no_cache
+        return completed(0)
+
+    monkeypatch.setattr(cvi, "_uvx_python", fake_uvx)
+    cvi._import_attempt(task, task / "tests" / "correctness", no_cache=False)
+
+    assert str(task / "tests" / "correctness" / "checks.py") in captured["program"]
+    assert str(helper) in captured["program"]
+    assert captured["args"] == ()
+    assert captured["no_cache"] is False
+
+
 # --------------------------------------------------------------------------
 # diagnostics
 # --------------------------------------------------------------------------

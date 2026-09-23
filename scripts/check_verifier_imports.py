@@ -1,4 +1,4 @@
-"""Golden check: does each task's checks.py actually import cleanly inside
+"""Golden check: do all Reward Kit-discoverable Python files import cleanly inside
 rewardkit's real isolated `uv` environment?
 
 This is the authoritative version of the check `validate_tasks.py` does
@@ -71,11 +71,20 @@ def _uvx_python(
 
 
 def _import_attempt(
-    task_dir: Path, checks_dir: Path, *, no_cache: bool
+    task_dir: Path, _checks_dir: Path, *, no_cache: bool
 ) -> subprocess.CompletedProcess[str]:
+    python_files = sorted((task_dir / "tests").rglob("*.py"))
+    parents = sorted({str(path.parent) for path in python_files})
+    program = (
+        "import runpy, sys\n"
+        f"sys.path[:0] = {parents!r}\n"
+        f"files = {[str(path) for path in python_files]!r}\n"
+        "for index, path in enumerate(files):\n"
+        "    runpy.run_path(path, run_name=f'_rewardkit_discovery_{index}')\n"
+    )
     return _uvx_python(
         task_dir,
-        f"import sys; sys.path.insert(0, {str(checks_dir)!r}); import checks",
+        program,
         no_cache=no_cache,
     )
 
@@ -153,7 +162,7 @@ def _diagnostics(task_dir: Path, stderr: str) -> str:
 
 
 def _check_task(task_dir: Path) -> str | None:
-    """Return an error message if the task's checks.py fails to import, else None."""
+    """Return an error when any Python file Reward Kit discovers cannot import."""
     checks_dir = task_dir / "tests" / "correctness"
     if not (checks_dir / "checks.py").is_file():
         return None
@@ -170,7 +179,7 @@ def _check_task(task_dir: Path) -> str | None:
     retry = _import_attempt(task_dir, checks_dir, no_cache=True)
     if retry.returncode == 0:
         print(
-            f"[WARN] {task_dir.name}: checks.py failed to import against the "
+            f"[WARN] {task_dir.name}: verifier Python discovery failed against the "
             f"existing uv cache but imported cleanly with --no-cache, so the "
             f"cache - not this task - is at fault. First-attempt stderr:\n"
             f"{result.stderr.strip()}",
@@ -179,7 +188,7 @@ def _check_task(task_dir: Path) -> str | None:
         return None
 
     return (
-        f"{task_dir.name}: checks.py failed to import (retried with --no-cache, "
+        f"{task_dir.name}: verifier Python discovery failed (retried with --no-cache, "
         f"still failing):\n{retry.stderr.strip()}"
         f"{_diagnostics(task_dir, retry.stderr)}"
     )
