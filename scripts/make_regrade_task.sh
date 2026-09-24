@@ -39,6 +39,7 @@ for task_dir in "$@"; do
     find "$out" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 
     python3 - "$out" <<'PY'
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -65,7 +66,12 @@ if "regrade shim" not in s:
         "fi\n"
         "# ---------------------------------------------------------------------\n"
     )
-    s = s.replace("set -euo pipefail\n", "set -euo pipefail\n" + prelude, 1)
+    # After the script's `set` line, whatever its flags. Matching one exact
+    # line (`set -euo pipefail`) silently skipped the shim for every task
+    # using `set -u`, and the regrade then graded an empty /app.
+    s, n = re.subn(r"^set -[^\n]*\n", lambda m: m.group(0) + prelude, s, count=1, flags=re.M)
+    if n != 1:
+        sys.exit(f"{sh}: no `set` line to put the regrade shim after")
     sh.write_text(s)
 
 env = out / "environment"

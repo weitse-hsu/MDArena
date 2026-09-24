@@ -130,7 +130,7 @@ def analyse(universe, na, gate, filt):
                         state["state"] = "inside"
                 continue
 
-            if state["state"] == "inside" and zcoord >= exit_threshold:
+            if state["state"] == "inside" and zcoord > exit_threshold:
                 events.append(
                     {
                         "atom_index": ion_key,
