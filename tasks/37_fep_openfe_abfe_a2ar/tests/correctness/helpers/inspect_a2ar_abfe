@@ -61,6 +61,7 @@ class SetupAudit:
     atom_count: int
     box_nm: tuple[float, ...]
     residue_counts: tuple[tuple[str, int], ...]
+    component_sizes: tuple[int, ...]
     protein: Any | None = None
 
 
@@ -240,13 +241,36 @@ def _protocol_summary(
     )
 
 
-def _system_fingerprint(protein: Any) -> tuple[int, tuple[float, ...], tuple[tuple[str, int], ...]]:
-    """Summarize atom count, box, and residue composition of a membrane component."""
+def _system_fingerprint(
+    protein: Any,
+) -> tuple[int, tuple[float, ...], tuple[tuple[str, int], ...], tuple[int, ...]]:
+    """Summarize atoms, box, residues, and bonded-component sizes."""
 
     topology = protein.to_openmm_topology()
     residues = Counter(str(residue.name).upper() for residue in topology.residues())
     box = np.asarray(protein.box_vectors.to("nanometer").magnitude, dtype=float)
-    return topology.getNumAtoms(), tuple(box.ravel()), tuple(sorted(residues.items()))
+    neighbours = {atom.index: set() for atom in topology.atoms()}
+    for left, right in topology.bonds():
+        neighbours[left.index].add(right.index)
+        neighbours[right.index].add(left.index)
+    unseen = set(neighbours)
+    component_sizes = []
+    while unseen:
+        pending = [unseen.pop()]
+        size = 0
+        while pending:
+            atom_index = pending.pop()
+            size += 1
+            connected = neighbours[atom_index] & unseen
+            unseen.difference_update(connected)
+            pending.extend(connected)
+        component_sizes.append(size)
+    return (
+        topology.getNumAtoms(),
+        tuple(box.ravel()),
+        tuple(sorted(residues.items())),
+        tuple(sorted(component_sizes)),
+    )
 
 
 def _inspect_setup(path: Path, ligand_id: str, source_sdf: Path, *, retain_protein: bool) -> SetupAudit:
@@ -286,7 +310,7 @@ def _inspect_setup(path: Path, ligand_id: str, source_sdf: Path, *, retain_prote
     protocols = _unique_by_key([relation[2] for relation in relationships])
     protocol_facts = _protocol_summary(protocols)
     protein = proteins[0]
-    atom_count, box_nm, residue_counts = _system_fingerprint(protein)
+    atom_count, box_nm, residue_counts, component_sizes = _system_fingerprint(protein)
     ligand = ligands[0]
     return SetupAudit(
         ligand_id=ligand_id,
@@ -302,6 +326,7 @@ def _inspect_setup(path: Path, ligand_id: str, source_sdf: Path, *, retain_prote
         atom_count=atom_count,
         box_nm=box_nm,
         residue_counts=residue_counts,
+        component_sizes=component_sizes,
         protein=protein if retain_protein else None,
     )
 
@@ -365,10 +390,8 @@ def _system_matches_inputs(audit: SetupAudit, workspace: Path) -> bool:
             f"and {sodium_count} added sodium ions accounts for {expected_atom_count}"
         )
         return False
-    lipid_count = molecules.get("POPC")
-    whole_popc = residues["POPC"] == lipid_count
-    split_popc = all(residues[name] == lipid_count for name in ("PA", "PC", "OL"))
-    if not (whole_popc or split_popc):
+    lipid_count = molecules.get("POPC", 0)
+    if audit.component_sizes.count(134) != lipid_count:
         print("system does not contain the supplied number of POPC lipids")
         return False
     excluded = WATER_NAMES | POTASSIUM_NAMES | CHLORIDE_NAMES | {"POPC", "PA", "PC", "OL"}

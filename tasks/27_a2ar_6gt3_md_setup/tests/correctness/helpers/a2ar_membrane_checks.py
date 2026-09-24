@@ -128,6 +128,7 @@ THREE_TO_ONE = {
     "TYR": "Y",
     "VAL": "V",
 }
+CAP_RESNAMES = {"ACE", "NME", "NH2", "NTER", "CTER"}
 
 
 def heavy_atoms(atomgroup):

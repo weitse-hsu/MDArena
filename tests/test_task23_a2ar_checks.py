@@ -68,6 +68,7 @@ def test_signed_ion_and_phosphate_aliases_are_registered() -> None:
     assert {"NA", "NA+", "SOD"} <= helpers.CATION_RESNAMES
     assert {"CL", "CL-", "CLA"} <= helpers.ANION_RESNAMES
     assert {"P", "P1", "P31"} == helpers.POPC_PHOSPHATE_NAMES
+    assert {"ACE", "NME"} <= helpers.CAP_RESNAMES
 
 
 def test_native_receptor_constructs_are_accepted() -> None:
