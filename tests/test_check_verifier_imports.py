@@ -146,6 +146,36 @@ def test_import_attempt_checks_every_nested_python_file(tmp_path: Path, monkeypa
     assert captured["no_cache"] is False
 
 
+def test_uvx_python_resolves_the_same_environment_as_test_sh(tmp_path: Path, monkeypatch) -> None:
+    """The command must carry rewardkit's pin and every pinned `--with` from
+    test.sh; anything else checks an environment no verifier runs in.
+    """
+    task = make_task(tmp_path, "uvx --with numpy==2.2.6 --with 'MDAnalysis==2.9.0' rewardkit /tests")
+    seen: list[list[str]] = []
+    monkeypatch.setattr(cvi.subprocess, "run", lambda cmd, **kw: seen.append(cmd) or completed(0))
+
+    cvi._uvx_python(task, "print(1)", "arg1", no_cache=False)
+    assert seen[0] == [
+        "uvx", "--from", "harbor-rewardkit==0.1.*",
+        "--with", "numpy==2.2.6", "--with", "MDAnalysis==2.9.0",
+        "python3", "-c", "print(1)", "arg1",
+    ]  # fmt: skip
+
+
+def test_uvx_python_bypasses_the_cache_only_when_asked(tmp_path: Path, monkeypatch) -> None:
+    """--no-cache is the retry that tells a corrupt cache from a broken task; on
+    the first attempt it would make every CI run re-download everything.
+    """
+    task = make_task(tmp_path, "uvx rewardkit /tests")
+    seen: list[list[str]] = []
+    monkeypatch.setattr(cvi.subprocess, "run", lambda cmd, **kw: seen.append(cmd) or completed(0))
+    cvi._uvx_python(task, "pass", no_cache=False)
+    cvi._uvx_python(task, "pass", no_cache=True)
+    assert "--no-cache" not in seen[0]
+    assert "--no-cache" in seen[1]
+    assert seen[1].index("--no-cache") < seen[1].index("python3"), "a flag after python3 goes to Python, not uvx"
+
+
 # --------------------------------------------------------------------------
 # diagnostics
 # --------------------------------------------------------------------------

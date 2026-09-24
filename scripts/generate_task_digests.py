@@ -187,7 +187,16 @@ def main(argv: list[str] | None = None) -> int:
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render_manifest(args.version, harbor_version, tasks, overlay, args.published), encoding="utf-8")
-    print(f"Wrote {len(tasks)} task digest(s) for {args.version} to {output.relative_to(ROOT)}")
+    # Shown relative to the checkout when it is inside it, absolute otherwise.
+    # `relative_to` alone raised for any --output outside the repository or
+    # given as a relative path - after the manifest had already been written,
+    # so a successful run ended in a traceback and a non-zero exit.
+    shown = output.resolve()
+    try:
+        shown = shown.relative_to(ROOT.resolve())
+    except ValueError:
+        pass
+    print(f"Wrote {len(tasks)} task digest(s) for {args.version} to {shown}")
     return 0
 
 

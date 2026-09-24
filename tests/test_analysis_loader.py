@@ -5,6 +5,7 @@ wrongly, produces a plausible report that is simply false.
 
 from __future__ import annotations
 
+import json
 
 import pandas as pd
 import pytest
@@ -224,3 +225,92 @@ class TestTaskMetadata:
 
     def test_difficulty_order_is_low_to_high(self):
         assert task_meta.DIFFICULTY_ORDER == ["easy", "medium", "hard"]
+
+
+class TestUnfinishedTrials:
+    def test_a_trial_with_no_result_json_yet_is_skipped_not_an_error(self, tmp_path):
+        """A sweep is often analysed while trials are still queued; those have a
+        directory but no result.json, and are not failures."""
+        run = write_run(tmp_path / "jobs", "r", [])
+        write_trial(run, "01_alpha", "done", "2026-01-01T00:00:00Z")
+        pending = write_trial(run, "02_beta", "pending", "2026-01-01T00:00:00Z")
+        (pending / "result.json").unlink()
+        df = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"]))
+        assert df["task_id"].tolist() == ["01_alpha"]
+
+    def test_a_phase_that_never_finished_has_no_duration(self, tmp_path):
+        """A trial killed mid-phase records a start with no finish. Its duration
+        is unknown - reporting 0 or a negative span would skew the timing table."""
+        run = write_run(tmp_path / "jobs", "r", [])
+        d = write_trial(run, "01_alpha", "x", "2026-01-01T00:00:00Z")
+        result = json.loads((d / "result.json").read_text())
+        result["verifier"] = {"started_at": "2026-01-01T00:10:00Z", "finished_at": None}
+        (d / "result.json").write_text(json.dumps(result))
+        row = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"])).iloc[0]
+        assert pd.isna(row["verifier_sec"])
+        assert row["agent_execution_sec"] == 36000.0, "the finished phase is still timed"
+
+
+class TestCriteriaRows:
+    """The long-format criteria table behind "which kind of check fails most"."""
+
+    def _rows(self, tmp_path, details, **trial_kwargs):
+        run = write_run(tmp_path / "jobs", "r", [])
+        d = write_trial(run, "01_alpha", "x", "2026-01-01T00:00:00Z", **trial_kwargs)
+        if details is None:
+            (d / "verifier" / "reward-details.json").unlink(missing_ok=True)
+        else:
+            (d / "verifier" / "reward-details.json").write_text(json.dumps(details))
+        df = loader.build_trials_dataframe(loader.find_trial_paths([tmp_path / "jobs"]))
+        return loader.extract_criteria_rows(df)
+
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            (True, 1.0),
+            (False, 0.0),
+            (0.25, 0.25),
+            (" Yes ", 1.0),
+            ("PASS", 1.0),
+            ("false", 0.0),
+            ("Fail", 0.0),
+            ("partially", None),
+        ],
+    )
+    def test_values_are_normalised_to_a_number_or_left_unknown(self, tmp_path, value, expected):
+        """LLM-judge criteria report words, programmatic ones numbers or bools. An
+        unrecognised word must stay unknown, not be counted as a failure."""
+        details = {"process": {"kind": "llm", "criteria": [{"name": "q?", "value": value}]}}
+        rows = self._rows(tmp_path, details)
+        got = rows["numeric_value"].iloc[0]
+        assert pd.isna(got) if expected is None else got == expected
+
+    def test_builtin_checks_share_a_kind_and_custom_ones_do_not(self, tmp_path):
+        details = {
+            "correctness": {
+                "kind": "programmatic",
+                "criteria": [
+                    {"name": "file_exists:outputs/a.xvg", "value": 1, "weight": 2.0},
+                    {"name": "rmsd_within_tolerance", "value": 0},
+                ],
+            }
+        }
+        rows = self._rows(tmp_path, details).set_index("criterion_name")
+        assert rows.loc["file_exists:outputs/a.xvg", "check_type"] == "file_exists"
+        assert bool(rows.loc["file_exists:outputs/a.xvg", "is_builtin"])
+        assert rows.loc["file_exists:outputs/a.xvg", "weight"] == 2.0
+        assert rows.loc["rmsd_within_tolerance", "check_type"] is None
+        assert rows.loc["rmsd_within_tolerance", "weight"] == 1.0, "an unweighted criterion defaults to 1"
+
+    def test_a_missing_dimension_contributes_no_rows(self, tmp_path):
+        details = {"correctness": {"criteria": [{"name": "c", "value": 1}]}, "process": None}
+        rows = self._rows(tmp_path, details)
+        assert rows["reward_kind"].tolist() == ["correctness"]
+
+    def test_a_trial_without_reward_details_contributes_no_rows(self, tmp_path):
+        assert self._rows(tmp_path, None).empty
+
+    def test_errored_trials_are_excluded(self, tmp_path):
+        """A crashed trial's partial details would be read as genuine check failures."""
+        details = {"correctness": {"criteria": [{"name": "c", "value": 0}]}}
+        assert self._rows(tmp_path, details, exception_type="AgentTimeoutError").empty

@@ -154,3 +154,121 @@ def test_main_explains_how_to_run_it_when_harbor_is_absent(capsys, monkeypatch) 
 
 def test_output_path_defaults_to_the_version_name() -> None:
     assert (gen.MANIFEST_DIR / "v0.2.toml").name == "v0.2.toml"
+
+
+# --------------------------------------------------------------------------
+# main, end to end with a stand-in Harbor
+#
+# Harbor's digest algorithm is not re-tested; the stand-in records which
+# directories it was asked to hash and returns a fixed value per directory, so
+# what is checked is what this script does with the answers.
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def fake_harbor(monkeypatch, tmp_path: Path):
+    """A `harbor.publisher.packager.Packager` whose hash is the directory name,
+    and a repo layout under tmp_path so nothing real is read or written.
+    """
+    import types
+
+    hashed: list[Path] = []
+
+    class Packager:
+        @staticmethod
+        def compute_content_hash(task_dir: Path):
+            hashed.append(Path(task_dir))
+            return hashlib.sha256(Path(task_dir).name.encode()).hexdigest(), []
+
+    packager = types.ModuleType("harbor.publisher.packager")
+    packager.Packager = Packager
+    for name, module in (
+        ("harbor", types.ModuleType("harbor")),
+        ("harbor.publisher", types.ModuleType("harbor.publisher")),
+        ("harbor.publisher.packager", packager),
+    ):
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.setattr(gen, "_harbor_version", lambda: "0.18.0")
+
+    root = tmp_path / "repo"
+    tasks = root / "tasks"
+    for name in ("02_b", "01_a"):
+        (tasks / name).mkdir(parents=True)
+    (tasks / "stray.txt").write_text("not a task")
+    overlay = root / "no-github-access.yaml"
+    overlay.write_text("services: {}\n")
+    monkeypatch.setattr(gen, "ROOT", root)
+    monkeypatch.setattr(gen, "TASKS_DIR", tasks)
+    monkeypatch.setattr(gen, "NETWORK_OVERLAY", overlay)
+    monkeypatch.setattr(gen, "MANIFEST_DIR", root / "scripts" / "task_digests")
+    return types.SimpleNamespace(root=root, tasks=tasks, overlay=overlay, hashed=hashed)
+
+
+def test_task_digest_puts_harbors_hash_in_lock_json_form(fake_harbor) -> None:
+    """Harbor's lock.json carries 'sha256:<hex>'; a bare hex would never match."""
+    digest = gen.task_digest(fake_harbor.tasks / "01_a")
+    assert digest == "sha256:" + hashlib.sha256(b"01_a").hexdigest()
+
+
+def test_main_hashes_every_task_directory_and_nothing_else(fake_harbor) -> None:
+    assert gen.main(["--version", "v0.9", "--published", "2026-08-01"]) == 0
+    assert sorted(p.name for p in fake_harbor.hashed) == ["01_a", "02_b"]
+
+    manifest = verify_submission.load_manifest(gen.MANIFEST_DIR / "v0.9.toml")
+    assert manifest["version"] == "v0.9"
+    assert manifest["published"] == "2026-08-01"
+    assert manifest["generated_with_harbor"] == "0.18.0"
+    assert manifest["tasks"] == {name: gen.task_digest(fake_harbor.tasks / name) for name in ("01_a", "02_b")}
+    assert manifest["network_mediation"] == {"no-github-access.yaml": gen.file_digest(fake_harbor.overlay)}
+
+
+def test_main_writes_to_an_explicit_output_under_the_repo(fake_harbor) -> None:
+    target = fake_harbor.root / "elsewhere" / "custom.toml"
+    assert gen.main(["--version", "v0.9", "--output", str(target)]) == 0
+    assert verify_submission.load_manifest(target)["version"] == "v0.9"
+    assert not (gen.MANIFEST_DIR / "v0.9.toml").exists()
+
+
+def test_main_writes_outside_the_repo_and_exits_cleanly(fake_harbor, tmp_path: Path, capsys) -> None:
+    """Regression: an --output outside the checkout was written, and then the
+    closing message raised ValueError from `relative_to(ROOT)`, so a successful
+    run ended in a traceback and a non-zero exit.
+    """
+    target = tmp_path / "outside" / "v0.9.toml"
+    assert gen.main(["--version", "v0.9", "--output", str(target)]) == 0
+    assert verify_submission.load_manifest(target)["version"] == "v0.9"
+    assert str(target) in capsys.readouterr().out
+
+
+def test_main_accepts_a_relative_output_path(fake_harbor, tmp_path: Path, monkeypatch) -> None:
+    """A relative --output is resolved against the working directory, not rejected."""
+    monkeypatch.chdir(tmp_path)
+    assert gen.main(["--version", "v0.9", "--output", "relative.toml"]) == 0
+    assert verify_submission.load_manifest(tmp_path / "relative.toml")["version"] == "v0.9"
+
+
+def test_main_warns_and_omits_a_missing_overlay(fake_harbor, capsys) -> None:
+    """Without the overlay the manifest can still pin tasks, but must not claim
+    a mediation digest it never computed.
+    """
+    fake_harbor.overlay.unlink()
+    assert gen.main(["--version", "v0.9"]) == 0
+    assert "[WARN]" in capsys.readouterr().err
+    assert "network_mediation" not in verify_submission.load_manifest(gen.MANIFEST_DIR / "v0.9.toml")
+
+
+def test_main_refuses_to_write_an_empty_manifest(fake_harbor, capsys) -> None:
+    """An empty [tasks] table would make every submission's digest check vacuous."""
+    for task in fake_harbor.tasks.iterdir():
+        if task.is_dir():
+            task.rmdir()
+    assert gen.main(["--version", "v0.9"]) == 1
+    assert "No task directories" in capsys.readouterr().err
+    assert not (gen.MANIFEST_DIR / "v0.9.toml").exists()
+
+
+def test_harbor_version_is_read_from_the_harbor_distribution(monkeypatch) -> None:
+    import importlib.metadata
+
+    monkeypatch.setattr(importlib.metadata, "version", lambda name: {"harbor": "0.18.0"}[name])
+    assert gen._harbor_version() == "0.18.0"

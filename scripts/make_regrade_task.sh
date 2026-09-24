@@ -19,7 +19,8 @@
 #      owns /tests/test.sh"), so the tests have to be baked in.
 #   4. inputs -> .inputs   rewardkit's discover() treats every subdirectory of
 #      /tests as a reward dimension, skipping only dot-prefixed names. Left as
-#      `inputs/` it becomes a third, empty dimension and the reward gate fails.
+#      `inputs/` it becomes a third, empty dimension scoring 0.0 in reward.json
+#      alongside correctness and process.
 set -euo pipefail
 
 if [ $# -lt 2 ]; then

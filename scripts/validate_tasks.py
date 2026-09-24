@@ -468,13 +468,17 @@ KNOWN_BASE_IMAGES = frozenset({"mdarena:latest"})
 # reach it.
 BASE_IMAGE_EXEMPTIONS = {
     "25_mglu5_membrane_setup": (
-        "mambaorg/micromamba:latest - predates the shared base and has not been "
-        "migrated. Note this inherits none of the repository's pins (MDAnalysis, "
-        "GROMACS, the import smoke test) and tracks an upstream :latest tag."
+        "mambaorg/micromamba (digest-pinned) - predates the shared base and has not "
+        "been migrated. It inherits none of the base image's pins (MDAnalysis, the "
+        "import smoke test) and installs an unpinned Debian GROMACS rather than the "
+        "source-built 2025.4. Task 24 shows the migration: its OpenFF environment "
+        "is built on mdarena:latest."
     ),
 }
 
-_FROM_RE = re.compile(r"^\s*FROM\s+(?:--\S+\s+)*(\S+)", re.MULTILINE)
+# Captures the image and, when present, the stage name after `AS`. Dockerfile
+# instructions and stage names are case-insensitive.
+_FROM_RE = re.compile(r"^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", re.MULTILINE | re.IGNORECASE)
 
 
 def _validate_base_image(task_dir: Path) -> list[str]:
@@ -488,8 +492,17 @@ def _validate_base_image(task_dir: Path) -> list[str]:
         return [f"{task_dir.name}: environment/Dockerfile has no FROM line"]
 
     # Only the final stage decides what the task runs on; earlier stages in a
-    # multi-stage build are scratch space and may come from anywhere.
-    base = stages[-1]
+    # multi-stage build are scratch space and may come from anywhere. The final
+    # stage may itself build on an earlier stage by name (`FROM mdarena:latest
+    # AS base` ... `FROM base`), so follow stage names back to the image they
+    # start from. Reading the last FROM literally reported such a task as
+    # building on an unknown image called "base".
+    stage_images = {name.lower(): image for image, name in stages if name}
+    base = stages[-1][0]
+    followed: set[str] = set()
+    while base.lower() in stage_images and base.lower() not in followed:
+        followed.add(base.lower())
+        base = stage_images[base.lower()]
     if base in KNOWN_BASE_IMAGES or task_dir.name in BASE_IMAGE_EXEMPTIONS:
         return []
     return [
