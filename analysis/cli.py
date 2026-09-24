@@ -1,17 +1,17 @@
-"""CLI entry point: analyze N trials per task from one or more jobs roots.
+"""CLI entry point for `mdarena analyze`: analyze N trials per task from one or more jobs roots.
 
 Example:
 
-    python -m mdarena_analysis.cli \\
+    mdarena analyze \\
         --jobs-root ../Gemini/3.5-flash/jobs \\
         --tasks-dir ../../MDArena/tasks \\
         --trials 2 \\
         --agent-label gemini-3.5-flash \\
         --output-dir ../output/gemini-3.5-flash_n2
 
-This is a prototype for the future in-repo `mdarena analyze` CLI: it already
-supports multiple --jobs-root (pooling e.g. `jobs` + `jobs_1`), a configurable
---trials count, and toggling trajectory parsing. It is strictly read-only.
+It supports multiple --jobs-root (pooling e.g. `jobs` + `jobs_1`), a
+configurable --trials count, and toggling trajectory parsing. It is strictly
+read-only.
 """
 
 from __future__ import annotations

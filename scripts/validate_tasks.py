@@ -468,9 +468,11 @@ KNOWN_BASE_IMAGES = frozenset({"mdarena:latest"})
 # reach it.
 BASE_IMAGE_EXEMPTIONS = {
     "25_mglu5_membrane_setup": (
-        "mambaorg/micromamba:latest - predates the shared base and has not been "
-        "migrated. Note this inherits none of the repository's pins (MDAnalysis, "
-        "GROMACS, the import smoke test) and tracks an upstream :latest tag."
+        "mambaorg/micromamba (digest-pinned) - predates the shared base and has not "
+        "been migrated. It inherits none of the base image's pins (MDAnalysis, the "
+        "import smoke test) and installs an unpinned Debian GROMACS rather than the "
+        "source-built 2025.4. Task 24 shows the migration: its OpenFF environment "
+        "is built on mdarena:latest."
     ),
 }
 
