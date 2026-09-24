@@ -299,7 +299,10 @@ class TestCriteriaRows:
         assert rows.loc["file_exists:outputs/a.xvg", "check_type"] == "file_exists"
         assert bool(rows.loc["file_exists:outputs/a.xvg", "is_builtin"])
         assert rows.loc["file_exists:outputs/a.xvg", "weight"] == 2.0
-        assert rows.loc["rmsd_within_tolerance", "check_type"] is None
+        # Missing, not `is None`: pandas 2 keeps the None, pandas 3 infers a
+        # string column and stores it as NaN. Either way it is absent.
+        assert pd.isna(rows.loc["rmsd_within_tolerance", "check_type"])
+        assert not bool(rows.loc["rmsd_within_tolerance", "is_builtin"])
         assert rows.loc["rmsd_within_tolerance", "weight"] == 1.0, "an unweighted criterion defaults to 1"
 
     def test_a_missing_dimension_contributes_no_rows(self, tmp_path):
