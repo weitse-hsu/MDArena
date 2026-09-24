@@ -47,7 +47,11 @@ agents:
   - name: claude-code
     model_name: claude-opus-5
     env:
-      CLAUDE_FORCE_OAUTH: "1"
+      # Do NOT set CLAUDE_FORCE_OAUTH here. Harbor treats any env var whose name
+      # contains AUTH/KEY/TOKEN/SECRET as a secret and scrubs its value from every
+      # file in the trial directory; a value of "1" (or "true"/"yes") replaces
+      # every such string in result.json and makes it invalid JSON. To keep
+      # grading on the subscription, launch with ANTHROPIC_API_KEY unset.
       CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN}"
 
 environment:
