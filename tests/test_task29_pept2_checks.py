@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import importlib.util
-import tomllib
+import sys
 from pathlib import Path
 
 import numpy as np
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
 
 
 TASK = Path(__file__).resolve().parent.parent / "tasks" / "29_pept2_beta_lactam_membrane_setup"

@@ -3,9 +3,10 @@
 Docker is never invoked here. The parts worth testing are the ones that decide
 *what to run* and *what a result means* - selector matching, the `--with` flags
 lifted out of each task's own test.sh, the reward-file parsing, and the
-flagging rule that differs between nop and oracle mode. The container call
-itself is one `subprocess.run`, and mocking Docker to assert we called Docker
-would test the mock.
+flagging rule that differs between nop and oracle mode. Where Docker is
+stubbed, the assertions are on the contract with it - the platform, resource
+limits and mounts Harbor would use, and how exit markers are read back - never
+merely that Docker was called.
 """
 
 from __future__ import annotations
@@ -486,3 +487,262 @@ def test_a_half_dead_solution_keeps_its_score_but_is_not_ok(tmp_path: Path, stub
     assert result.score == 0.5
     assert "Fatal error" in result.detail
     assert sweep_verifiers.report([result], "oracle") == 1, "never counted as clean"
+
+
+def test_images_are_removed_after_a_run_unless_kept(tmp_path: Path, monkeypatch) -> None:
+    """Each task image is several GB; a sweep of 50 that leaked them would fill
+    the disk. --keep-images is the only thing that should leave them behind.
+    """
+    calls: list[list[str]] = []
+    monkeypatch.setattr(sweep_verifiers, "build_image", lambda *a: (True, ""))
+    monkeypatch.setattr(sweep_verifiers, "mode_timeout", lambda *a: 1.0)
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", lambda *a: (0, 0, ""))
+    monkeypatch.setattr(sweep_verifiers, "read_scores", lambda _d: (0.0, {}, {}))
+    monkeypatch.setattr(sweep_verifiers.subprocess, "run", lambda argv, **k: calls.append(argv))
+
+    task = _task(tmp_path, solution=True)
+    sweep_verifiers.sweep_task(task, tmp_path, False, "nop")
+    assert calls == [["docker", "rmi", "-f", "mdarena-sweep/01_example:latest"]]
+
+    calls.clear()
+    sweep_verifiers.sweep_task(task, tmp_path, True, "nop")
+    assert calls == []
+
+
+def test_the_image_is_removed_even_when_the_run_times_out(tmp_path: Path, monkeypatch) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(sweep_verifiers, "build_image", lambda *a: (True, ""))
+    monkeypatch.setattr(sweep_verifiers, "mode_timeout", lambda *a: 1.0)
+
+    def boom(*_a):
+        raise sweep_verifiers.subprocess.TimeoutExpired(cmd="docker", timeout=1.0)
+
+    monkeypatch.setattr(sweep_verifiers, "run_in_container", boom)
+    monkeypatch.setattr(sweep_verifiers.subprocess, "run", lambda argv, **k: calls.append(argv))
+    result = sweep_verifiers.sweep_task(_task(tmp_path, solution=True), tmp_path, False, "oracle")
+    assert result.status == "timeout"
+    assert calls and calls[0][:2] == ["docker", "rmi"]
+
+
+# --------------------------------------------------------------------------
+# The docker boundary: what is sent, and how its output is read back
+# --------------------------------------------------------------------------
+
+
+class _Proc:
+    def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = "") -> None:
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
+
+
+@pytest.fixture
+def docker(monkeypatch: pytest.MonkeyPatch):
+    """Capture every docker invocation; `replies` supplies each call's result."""
+    calls: list[dict] = []
+    replies: list = []
+
+    def run(argv, **kwargs):
+        calls.append({"argv": argv, **kwargs})
+        reply = replies.pop(0) if replies else _Proc()
+        if isinstance(reply, BaseException):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(sweep_verifiers.subprocess, "run", run)
+    return calls, replies
+
+
+def test_build_image_targets_amd64_and_the_tasks_own_dockerfile(tmp_path: Path, docker) -> None:
+    """Harbor builds linux/amd64; building natively on an arm host would sweep a
+    different image from the one agents run in.
+    """
+    calls, replies = docker
+    replies.append(_Proc(1, stdout="Step 3/7\n", stderr="failed to solve\n"))
+    ok, log = sweep_verifiers.build_image(tmp_path / "01_x", "mdarena-sweep/01_x:latest")
+    assert ok is False
+    assert "Step 3/7" in log and "failed to solve" in log, "both streams are needed to diagnose a build"
+    argv = calls[0]["argv"]
+    assert argv[:2] == ["docker", "build"]
+    assert argv[argv.index("--platform") + 1] == "linux/amd64"
+    assert argv[argv.index("-f") + 1] == str(tmp_path / "01_x" / "environment" / "Dockerfile")
+    assert argv[argv.index("-t") + 1] == "mdarena-sweep/01_x:latest"
+    assert argv[-1] == str(tmp_path / "01_x" / "environment")
+
+
+def test_build_image_reports_success(tmp_path: Path, docker) -> None:
+    assert sweep_verifiers.build_image(tmp_path, "t")[0] is True
+
+
+def _container_task(tmp_path: Path) -> Path:
+    return make_task(tmp_path, "01_x", toml="[environment]\ncpus = 2\nmemory_mb = 4096\n")
+
+
+def test_run_in_container_reads_the_verifier_exit_from_the_marker(tmp_path: Path, docker) -> None:
+    """The trailing `cp` and `chmod` would mask test.sh's exit code, so docker's
+    own return code is not the verifier's; the marker is.
+    """
+    calls, replies = docker
+    replies.append(_Proc(0, stdout="grading...\n__SWEEP_EXIT__ 3\n"))
+    code, solve, log = sweep_verifiers.run_in_container(_container_task(tmp_path), "tag", tmp_path, 42.0, "nop")
+    assert (code, solve) == (3, 0)
+    assert "grading" in log
+    assert calls[0]["timeout"] == 42.0
+
+
+def test_run_in_container_falls_back_to_dockers_code_when_it_never_started(tmp_path: Path, docker) -> None:
+    _calls, replies = docker
+    replies.append(_Proc(125, stderr="docker: Error response from daemon: no such image\n"))
+    code, _solve, log = sweep_verifiers.run_in_container(_container_task(tmp_path), "tag", tmp_path, 1.0, "nop")
+    assert code == 125
+    assert "no such image" in log
+
+
+def test_run_in_container_nop_mode_has_no_solution_step_or_mount(tmp_path: Path, docker) -> None:
+    """nop *is* the absence of the solve step; running solve.sh there would grade
+    the reference answer and report it as an empty workspace.
+    """
+    calls, _ = docker
+    task = _container_task(tmp_path)
+    sweep_verifiers.run_in_container(task, "tag", tmp_path / "out", 1.0, "nop")
+    argv = calls[0]["argv"]
+    assert not any("/solution-src" in a for a in argv)
+    assert "solve.sh" not in argv[-1]
+    assert "bash /tests/test.sh" in argv[-1]
+    assert f"{task / 'tests'}:/tests-src:ro" in argv
+    assert f"{tmp_path / 'out'}:/out" in argv
+
+
+def test_run_in_container_oracle_mode_mounts_and_runs_the_solution(tmp_path: Path, docker) -> None:
+    calls, replies = docker
+    replies.append(_Proc(0, stdout="__SWEEP_SOLVE__ 2\n__SWEEP_EXIT__ 0\n"))
+    task = _container_task(tmp_path)
+    code, solve, _ = sweep_verifiers.run_in_container(task, "tag", tmp_path, 1.0, "oracle")
+    assert (code, solve) == (0, 2)
+    argv = calls[0]["argv"]
+    assert f"{task / 'solution'}:/solution-src:ro" in argv
+    script = argv[-1]
+    assert script.index("solve.sh") < script.index("bash /tests/test.sh"), "solve before grading"
+
+
+def test_run_in_container_applies_the_tasks_resource_limits(tmp_path: Path, docker) -> None:
+    """A solution needing more memory than task.toml allows must fail here too,
+    as it will under Harbor.
+    """
+    calls, _ = docker
+    sweep_verifiers.run_in_container(_container_task(tmp_path), "the-tag", tmp_path, 1.0, "nop")
+    argv = calls[0]["argv"]
+    assert argv[argv.index("--memory") + 1] == "4096m"
+    assert argv[argv.index("--cpus") + 1] == "2.0"
+    assert argv[argv.index("--platform") + 1] == "linux/amd64"
+    assert argv.index("--memory") < argv.index("the-tag"), "flags after the image name go to the container"
+
+
+def test_base_image_digests_falls_back_when_inspect_flaps(docker, monkeypatch) -> None:
+    """`docker image inspect <tag>` has been seen to fail intermittently for an
+    image that exists; the sweep refuses to start on a "missing" base, so the
+    second lookup is what keeps a flapping tag from blocking every run.
+    """
+    monkeypatch.setattr(sweep_verifiers, "KNOWN_BASE_IMAGES", {"mdarena:latest"})
+    calls, replies = docker
+    replies += [_Proc(1, stderr="No such image"), _Proc(0, stdout="sha256:abc\nsha256:def\n")]
+    assert sweep_verifiers.base_image_digests() == {"mdarena:latest": "sha256:abc"}
+    assert calls[1]["argv"][-1] == "reference=mdarena:latest"
+
+
+def test_base_image_digests_skips_the_fallback_when_inspect_works(docker, monkeypatch) -> None:
+    monkeypatch.setattr(sweep_verifiers, "KNOWN_BASE_IMAGES", {"a:latest", "b:latest"})
+    calls, replies = docker
+    replies += [_Proc(0, stdout="sha256:aaa\n"), _Proc(0, stdout="sha256:bbb\n")]
+    assert sweep_verifiers.base_image_digests() == {"a:latest": "sha256:aaa", "b:latest": "sha256:bbb"}
+    assert len(calls) == 2
+
+
+def test_base_image_digests_reports_missing_only_when_both_lookups_fail(docker, monkeypatch) -> None:
+    """An empty listing with exit 0 is how `docker images --filter` says "none"."""
+    monkeypatch.setattr(sweep_verifiers, "KNOWN_BASE_IMAGES", {"mdarena:latest"})
+    _calls, replies = docker
+    replies += [_Proc(1), _Proc(0, stdout="\n")]
+    assert sweep_verifiers.base_image_digests() == {"mdarena:latest": "missing"}
+
+
+# --------------------------------------------------------------------------
+# main: orchestration
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def sweep_main(tasks: Path, monkeypatch: pytest.MonkeyPatch):
+    """main() over the four-task fixture with docker replaced by `sweep_task`."""
+    monkeypatch.setattr(sweep_verifiers, "base_image_digests", lambda: {"mdarena:latest": "sha256:abc"})
+    outcomes: dict[str, object] = {}
+
+    def fake_sweep(task: Path, workdir: Path, keep_images: bool, mode: str) -> Result:
+        outcome = outcomes.get(task.name, Result(task.name, "ok", score=0.0, log="LOG"))
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(sweep_verifiers, "sweep_task", fake_sweep)
+
+    def run(*argv: str) -> int:
+        monkeypatch.setattr(sweep_verifiers.sys, "argv", ["sweep_verifiers.py", *argv])
+        return sweep_verifiers.main()
+
+    run.outcomes = outcomes
+    return run
+
+
+def test_main_refuses_to_start_without_a_base_image(sweep_main, monkeypatch) -> None:
+    """Every task image builds FROM a base; sweeping without one reports fifty
+    build failures that are really one missing prerequisite.
+    """
+    monkeypatch.setattr(sweep_verifiers, "base_image_digests", lambda: {"mdarena:latest": "missing"})
+    monkeypatch.setattr(sweep_verifiers, "sweep_task", lambda *a: pytest.fail("must not sweep"))
+    with pytest.raises(SystemExit, match="base image"):
+        sweep_main()
+
+
+def test_main_exits_zero_on_a_clean_nop_sweep_and_writes_json(sweep_main, tmp_path: Path) -> None:
+    out = tmp_path / "results.json"
+    assert sweep_main("--json", str(out)) == 0
+    data = json.loads(out.read_text())
+    assert data["mode"] == "nop"
+    assert data["base_images"] == {"mdarena:latest": "sha256:abc"}
+    assert [r["task"] for r in data["results"]] == sorted(r["task"] for r in data["results"])
+    assert len(data["results"]) == 4
+    assert all("log" not in r for r in data["results"]), "logs are megabytes; the JSON is a summary"
+
+
+def test_one_crashing_task_does_not_sink_the_sweep(sweep_main, tmp_path: Path) -> None:
+    """An exception in one worker becomes an `error` result for that task; the
+    other tasks are still reported and the run exits non-zero.
+    """
+    sweep_main.outcomes["13_hydration"] = RuntimeError("docker socket vanished")
+    out = tmp_path / "results.json"
+    assert sweep_main("--json", str(out)) == 1
+    by_task = {r["task"]: r for r in json.loads(out.read_text())["results"]}
+    assert len(by_task) == 4
+    assert by_task["13_hydration"]["status"] == "error"
+    assert "RuntimeError: docker socket vanished" in by_task["13_hydration"]["detail"]
+    assert by_task["03_id_bp_resid"]["status"] == "ok"
+
+
+def test_main_passes_mode_and_task_selection_through(sweep_main, monkeypatch) -> None:
+    seen: list[tuple[str, bool, str]] = []
+
+    def fake_sweep(task: Path, workdir: Path, keep_images: bool, mode: str) -> Result:
+        seen.append((task.name, keep_images, mode))
+        return Result(task.name, "ok", score=1.0)
+
+    monkeypatch.setattr(sweep_verifiers, "sweep_task", fake_sweep)
+    assert sweep_main("--mode", "oracle", "--task", "31", "--keep-images", "--jobs", "1") == 0
+    assert seen == [("31_na_conductance", True, "oracle")]
+
+
+def test_main_exit_code_follows_the_mode_specific_flag(sweep_main) -> None:
+    """0.5 is a leak in nop mode and a failure in oracle mode - either way non-zero."""
+    sweep_main.outcomes["03_id_bp_resid"] = Result("03_id_bp_resid", "ok", score=0.5)
+    assert sweep_main("--task", "03") == 1
+    sweep_main.outcomes["03_id_bp_resid"] = Result("03_id_bp_resid", "ok", score=1.0)
+    assert sweep_main("--task", "03", "--mode", "oracle") == 0

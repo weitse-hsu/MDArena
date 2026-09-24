@@ -130,6 +130,12 @@ def test_trial_dirs_ignores_the_dated_parent_directory(tmp_path: Path) -> None:
     assert all("2026" not in task for task, _ in report_runtimes.trial_dirs([tmp_path]).values())
 
 
+def test_trial_dirs_ignores_a_file_that_looks_like_a_trial(tmp_path: Path) -> None:
+    """Only directories are trials; a stray `03_a__abc.log` must not be counted."""
+    (tmp_path / "03_id_bp_resid__abc123").write_text("a log, not a trial")
+    assert report_runtimes.trial_dirs([tmp_path]) == {}
+
+
 # --------------------------------------------------------------------------
 # agent_seconds
 # --------------------------------------------------------------------------
@@ -173,6 +179,20 @@ def test_agent_seconds_is_none_on_unparseable_stamps(tmp_path: Path) -> None:
     assert report_runtimes.agent_seconds(trial) is None
 
 
+def test_agent_seconds_is_none_on_a_stamp_that_matches_but_is_not_a_date(tmp_path: Path) -> None:
+    """The timestamp pattern admits any digits, so month 13 gets as far as the
+    date parser; one corrupt trial must not abort the whole report.
+    """
+    trial = write_trial(tmp_path, "03_a", "j1", stamps=["2026-13-45T00:00:00", "2026-08-01T00:00:05"])
+    assert report_runtimes.agent_seconds(trial) is None
+
+
+def test_agent_seconds_is_none_when_the_trajectory_cannot_be_read(tmp_path: Path) -> None:
+    trial = write_trial(tmp_path, "03_a", "j1")
+    (trial / "agent" / "trajectory.json").mkdir(parents=True)  # exists, but reading it raises
+    assert report_runtimes.agent_seconds(trial) is None
+
+
 def test_agent_seconds_reads_the_other_timestamp_field_names(tmp_path: Path) -> None:
     trial = write_trial(
         tmp_path,
@@ -202,6 +222,12 @@ def test_timed_out_is_false_for_other_failures(tmp_path: Path) -> None:
 
 def test_timed_out_is_false_without_an_exception_file(tmp_path: Path) -> None:
     assert not report_runtimes.timed_out(write_trial(tmp_path, "03_a", "j1"))
+
+
+def test_timed_out_is_false_when_the_exception_file_cannot_be_read(tmp_path: Path) -> None:
+    trial = write_trial(tmp_path, "03_a", "j1")
+    (trial / "exception.txt").mkdir()
+    assert not report_runtimes.timed_out(trial)
 
 
 # --------------------------------------------------------------------------
