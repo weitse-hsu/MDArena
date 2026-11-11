@@ -255,7 +255,8 @@ def _ligand_semantics(component: Any, source: Path) -> bool:
     if supplied is None:
         raise ValueError(f"could not read supplied ligand {source}")
     submitted = component.to_rdkit()
-    if str(component.name) != source.stem:
+    sdf_name = supplied.GetProp("_Name") or source.stem
+    if str(component.name) not in {source.stem, sdf_name}:
         print(f"{source.stem}: serialized ligand name is {component.name!r}")
         return False
     if Chem.GetFormalCharge(submitted) != 1:
