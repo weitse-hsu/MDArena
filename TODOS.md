@@ -5,7 +5,7 @@ are expected and a reference to "item 15" means the same thing next month. What 
 closed item established is recorded in `docs/DATASET_VERSIONS.md`, in the commit
 that closed it.
 
-**Before publishing v0.3 results.** Item 25 must be done on the commit the
+**Before publishing v1.0.0 results.** Item 25 must be done on the commit the
 results were produced from, so that `verify_submission.py` can check them.
 
 **Blocked on input from task authors.** Items 5 and 6 need whoever authored the
@@ -188,9 +188,15 @@ atoms rather than residues and folds Mg/Ca/Zn into the cation total, so a
 structural zinc inflates the NaCl pair count. Its box-volume formula matches
 `gmx genion -conc` and its oracle passes.
 
-## 25. Cut v0.3.0
+## 25. Cut v1.0.0
 
-**Status:** open. Before publishing v0.3 results: turn the "Unreleased" section
-of `docs/DATASET_VERSIONS.md` into a v0.3.0 entry, tag the commit the results
-were produced from, and generate its manifest with
-`scripts/generate_task_digests.py --version v0.3.0`.
+**Status:** in progress. The package version is 1.0.0, the dataset changelog has
+a v1.0.0 entry, and `SUBMITTING.md` registers the release's manifest path.
+Before publishing v1.0.0 results, generate
+`scripts/task_digests/v1.0.0.toml` from a clean checkout of the final task
+content using the pinned Harbor invocation in `SUBMITTING.md`, with the actual
+public release date. Commit the manifest with the content it describes, merge
+the release changes into private `main`, and tag that commit `v1.0.0`. Publish
+the same release commit and tag to public `MDArena`, create its GitHub release,
+and update the release preparation notes. Report results only from the matching
+tagged task content.

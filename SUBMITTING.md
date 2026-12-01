@@ -18,10 +18,11 @@ Ship the jobs directory as-is. Do not prune it: the trajectories and
 |-----|----------|-------|
 | `v0.1.0` | `scripts/task_digests/v0.1.0.toml` | first public release |
 | `v0.2.0` | `scripts/task_digests/v0.2.0.toml` | |
+| `v1.0.0` | `scripts/task_digests/v1.0.0.toml` | release preparation; generate the manifest before tagging |
 
-Check against the release you ran with `--tag`. With one release published the
-flag is optional, but naming it explicitly is better practice - it stops a
-future release from silently changing what your results are compared to.
+Check against the release you ran with `--tag`. With multiple manifests the
+flag is required, so adding a release cannot silently change what your results
+are compared to.
 
 ### Publishing a new dataset version (MDArena maintainers only)
 
@@ -31,8 +32,9 @@ packager so the digests are the ones Harbor will write into `lock.json`, rather
 than a reimplementation that could drift:
 
 ```bash
+release_date=2026-12-01  # Replace with the actual public release date.
 uv run --no-project --python 3.12 --with 'harbor==0.18.0' \
-    python scripts/generate_task_digests.py --version v0.2.0 --published 2026-11-01
+    python scripts/generate_task_digests.py --version v1.0.0 --published "$release_date"
 ```
 
 Every part of that invocation is load-bearing. **Pin the Harbor version** - the
@@ -43,10 +45,18 @@ Harbor 0.18.0 needs Python 3.12, and uv's default is older, which reports as an
 unsatisfiable requirement rather than a version error. **`--no-project`** keeps
 uv from writing a `uv.lock` into a repository that deliberately has none.
 
-That writes `scripts/task_digests/v0.2.0.toml`. Commit it with the content it
-describes, in the commit you tag - a manifest that lands later describes a tree
-nobody ran. Never edit one by hand: the digests are content hashes, so a
+That writes `scripts/task_digests/v1.0.0.toml`. Run it from a clean checkout of
+the final task content: Harbor packages files from task directories, including
+untracked inputs unless the task's `.gitignore` excludes them. Commit the
+manifest with the content it describes, in the commit you tag - a manifest that
+lands later describes a tree nobody ran. Never edit one by hand: the digests
+are content hashes, so a
 hand-edited value silently excuses the very difference it was meant to catch.
+
+For v1.0.0, prepare and review the release in `MDArena-dev` first. After merging
+the release changes into its `main`, push that same commit to the `MDArena`
+public remote and push the `v1.0.0` tag to both repositories. Create the public
+GitHub release from that tag, then update the release table's preparation note.
 
 `--published` records the date the release became publicly reachable. The
 checker uses it to explain, rather than merely report, mediation findings for
