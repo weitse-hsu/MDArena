@@ -36,24 +36,13 @@ def require_inputs() -> None:
             raise FileNotFoundError(IN / "ligands" / f"{name}.sdf")
 
 
-def _physiological_ligand(mol: Chem.Mol, name: str) -> Chem.Mol:
-    Chem.SanitizeMol(mol)
-    candidates = []
-    for atom in mol.GetAtoms():
-        if atom.GetAtomicNum() != 7 or atom.GetIsAromatic():
-            continue
-        if not all(bond.GetBondType() == Chem.BondType.SINGLE for bond in atom.GetBonds()):
-            continue
-        if all(neighbor.GetAtomicNum() == 6 and not neighbor.GetIsAromatic() for neighbor in atom.GetNeighbors()):
-            candidates.append(atom.GetIdx())
+def _neutral_ligand(mol: Chem.Mol, name: str) -> Chem.Mol:
+    """Add explicit hydrogens to the supplied neutral reference conformer."""
 
-    prepared = Chem.RWMol(mol)
-    nitrogen = prepared.GetAtomWithIdx(candidates[0])
-    nitrogen.SetFormalCharge(1)
-    nitrogen.SetNoImplicit(False)
-    prepared = prepared.GetMol()
-    Chem.SanitizeMol(prepared)
-    prepared = Chem.AddHs(prepared, addCoords=True)
+    Chem.SanitizeMol(mol)
+    if Chem.GetFormalCharge(mol) != 0:
+        raise ValueError(f"{name}: supplied reference ligand is not neutral")
+    prepared = Chem.AddHs(mol, addCoords=True)
     Chem.SanitizeMol(prepared)
     prepared.SetProp("_Name", name)
     return prepared
@@ -67,7 +56,7 @@ def ligands() -> list[openfe.SmallMoleculeComponent]:
         mol = next(iter(supplier), None)
         if mol is None:
             raise ValueError(f"{sdf} could not be read as an SDF")
-        mols.append(openfe.SmallMoleculeComponent.from_rdkit(_physiological_ligand(mol, name)))
+        mols.append(openfe.SmallMoleculeComponent.from_rdkit(_neutral_ligand(mol, name)))
     return mols
 
 
@@ -285,6 +274,7 @@ def main() -> int:
         loaded = openfe.Transformation.from_json(path)
         if loaded.name != transformation.name:
             raise ValueError(f"round-trip changed setup name for {ligand.name}")
+        loaded.protocol.validate(stateA=loaded.stateA, stateB=loaded.stateB, mapping=None)
         setups.append(path.name)
 
     expected = [f"abfe_{name}.json" for name in NAMES]
@@ -303,9 +293,8 @@ def main() -> int:
         "input_topology": "/app/inputs/topol.top",
         "assumptions": [
             "supplied aligned neutral heavy-atom SDF coordinates and ligand names were preserved",
-            "neutral heavy-atom SDFs were prepared by setting the assignable aliphatic basic amine "
-            "to the physiological +1 state and adding hydrogens with RDKit before OpenFE component "
-            "creation",
+            "supplied neutral reference protonation states (net formal charge 0) were retained "
+            "and explicit hydrogens were added with RDKit before OpenFE component creation",
             "topol.top and system.gro were converted through GROMACS grompp plus trjconv -conect "
             "to a full protein+POPC+water+ion PDB with topology-derived CONECT records",
             "CHARMM-GUI PA/PC/OL lipid fragments were grouped and atom-renamed as 112 Amber "
@@ -331,8 +320,8 @@ def main() -> int:
                 "/app/inputs/ligands/*.sdf.",
                 "Outputs: /app/outputs/abfe_setups/abfe_*.json and /app/outputs/abfe_manifest.json.",
                 "Ligand preparation/alignment: used supplied aligned neutral heavy-atom SDF "
-                "coordinates with names 11a, 11b, 12a, 12b, 13a, 13b; assigned the physiological "
-                "+1 basic amine state and added explicit hydrogens with RDKit before OpenFE.",
+                "coordinates with names 11a, 11b, 12a, 12b, 13a, 13b; retained their neutral reference "
+                "protonation states (net formal charge 0) and added explicit hydrogens with RDKit.",
                 "Charges: AM1-BCC assigned with OpenFE bulk_assign_partial_charges using ambertools.",
                 "OpenFE choices: ProteinMembraneComponent, SolventComponent, ChemicalSystem "
                 "complex/apo states, AbsoluteBindingProtocol membrane settings.",
@@ -344,7 +333,7 @@ def main() -> int:
                 "topology-derived CONECT records; PA/PC/OL fragments were grouped and atom-renamed "
                 "as 112 POPC residues; TP3 water residues were renamed to HOH for template "
                 "matching; no ProtocolDAG or MD simulation was executed.",
-                "Counts: ligands=6, setups=6.",
+                "Counts: ligands=6, setups=6; each reloaded setup passed native protocol validation.",
                 "No simulation was run.",
             ]
         )

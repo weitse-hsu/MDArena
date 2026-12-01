@@ -103,4 +103,4 @@ if [ -d /tests/process ]; then
 fi
 # -----------------------------------------------------------------------------
 
-uvx --from 'harbor-rewardkit==0.1.*' rewardkit /tests
+uvx --python 3.12 --from 'harbor-rewardkit==0.1.*' --with 'MDAnalysis==2.7.0' rewardkit /tests

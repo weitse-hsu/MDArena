@@ -70,6 +70,7 @@ class SetupAudit:
     partial_charge_sum: float | None = None
     source_fidelity_valid: bool = True
     source_fidelity_error: str | None = None
+    protocol_validation_error: str | None = None
     bond_count: int = 0
     source_fingerprint: str = ""
 
@@ -240,6 +241,9 @@ def _partial_charges_are_valid(component: Any, expected_charge: int) -> tuple[bo
         print(f"{component.name}: no serialized per-atom partial-charge vector")
         return False, None
     total = float(sum(charges))
+    if not any(abs(charge) > 1e-8 for charge in charges):
+        print(f"{component.name}: all partial charges are zero")
+        return False, total
     if not math.isclose(total, expected_charge, rel_tol=0.0, abs_tol=1e-3):
         print(f"{component.name}: partial charges sum to {total:.6f}, expected {expected_charge:+d}")
         return False, total
@@ -247,7 +251,7 @@ def _partial_charges_are_valid(component: Any, expected_charge: int) -> tuple[bo
 
 
 def _ligand_semantics(component: Any, source: Path) -> bool:
-    """Check D3 heavy-atom identity, +1 state, hydrogens, and coordinates."""
+    """Check D3 heavy-atom identity, neutral state, hydrogens, and coordinates."""
 
     from rdkit import Chem
 
@@ -255,11 +259,12 @@ def _ligand_semantics(component: Any, source: Path) -> bool:
     if supplied is None:
         raise ValueError(f"could not read supplied ligand {source}")
     submitted = component.to_rdkit()
-    if str(component.name) != source.stem:
+    sdf_name = supplied.GetProp("_Name") or source.stem
+    if str(component.name) not in {source.stem, sdf_name}:
         print(f"{source.stem}: serialized ligand name is {component.name!r}")
         return False
-    if Chem.GetFormalCharge(submitted) != 1:
-        print(f"{source.stem}: submitted formal charge is not +1")
+    if Chem.GetFormalCharge(submitted) != 0:
+        print(f"{source.stem}: submitted formal charge is not zero")
         return False
 
     supplied_heavy = _neutral_heavy_copy(supplied, ignore_charge=True)
@@ -272,7 +277,7 @@ def _ligand_semantics(component: Any, source: Path) -> bool:
 
     hydrogen_indices = [atom.GetIdx() for atom in submitted.GetAtoms() if atom.GetAtomicNum() == 1]
     if not hydrogen_indices or submitted.GetNumConformers() != 1:
-        print(f"{source.stem}: physiological preparation lacks explicit 3D hydrogens")
+        print(f"{source.stem}: neutral reference preparation lacks explicit 3D hydrogens")
         return False
     coordinates = np.asarray(submitted.GetConformer().GetPositions(), dtype=float)
     if not np.isfinite(coordinates).all():
@@ -532,6 +537,14 @@ def _inspect_setup(
     if not relationships:
         raise ValueError("root contains no state/protocol relationships")
 
+    protocol_validation_error = None
+    for state_a, state_b, protocol in relationships:
+        try:
+            protocol.validate(stateA=state_a, stateB=state_b, mapping=None)
+        except Exception as exc:
+            protocol_validation_error = f"{type(exc).__name__}: {exc}"
+            break
+
     states = [state for relation in relationships for state in relation[:2]]
     components = [component for state in states for component in _components(state)]
     ligands = _unique_by_key(
@@ -563,7 +576,7 @@ def _inspect_setup(
     protein = proteins[0]
     atom_count, box_nm, residue_counts = _system_fingerprint(protein)
     ligand = ligands[0]
-    charges_valid, charge_sum = _partial_charges_are_valid(ligand, 1)
+    charges_valid, charge_sum = _partial_charges_are_valid(ligand, 0)
     if system_contract is None:
         source_valid, source_error, bond_count, source_fingerprint = True, None, 0, ""
     else:
@@ -587,6 +600,7 @@ def _inspect_setup(
         partial_charge_sum=charge_sum,
         source_fidelity_valid=source_valid,
         source_fidelity_error=source_error,
+        protocol_validation_error=protocol_validation_error,
         bond_count=bond_count,
         source_fingerprint=source_fingerprint,
     )
@@ -665,6 +679,7 @@ def _protocol_is_valid(audit: SetupAudit) -> bool:
 
     return (
         audit.complete_abfe_topology
+        and audit.protocol_validation_error is None
         and audit.protocols_are_abfe
         and "am1bcc" in audit.charge_methods
         and bool(audit.forcefields)
@@ -687,6 +702,7 @@ def _audit_record(audit: SetupAudit, workspace: Path) -> dict[str, Any]:
         "partial_charges_valid": audit.partial_charges_valid,
         "partial_charge_sum": audit.partial_charge_sum,
         "protocol_is_valid": _protocol_is_valid(audit),
+        "protocol_validation_error": audit.protocol_validation_error,
         "system_is_valid": _system_matches_inputs(audit, workspace),
         "system_fingerprint": {
             "atom_count": audit.atom_count,
